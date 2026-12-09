@@ -28,6 +28,7 @@
   --line:rgba(24,24,27,.08);
   --ok:#1E7A4C;--okc:#DDF3E6;--ook:#0C3A23;
   --err:#B3261E;--errc:#FBE3E1;--oerrc:#410E0B;
+  --newsb:#FDECEA;--newsc:#5A1712;--newsl:#F4C7C2;--newsi:#FAD6D1;
   --shadow:0 1px 2px rgba(24,24,27,.04),0 8px 28px rgba(24,24,27,.06);
   --mono:'Roboto Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --e-out:cubic-bezier(.2,0,0,1);--e-in:cubic-bezier(.3,0,.8,.15);--e-std:cubic-bezier(.2,0,0,1);
@@ -38,6 +39,7 @@
   --line:rgba(255,255,255,.07);
   --ok:#5AD39A;--okc:#123A27;--ook:#C8F1DB;
   --err:#F2B8B5;--errc:#5C1713;--oerrc:#FBDAD7;
+  --newsb:#3A1C1A;--newsc:#FBDAD7;--newsl:#5E2C28;--newsi:#4E2420;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);
 }}
 html,body{margin:0}
@@ -99,6 +101,25 @@ body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--on);fon
 .note{margin:0;background:var(--s3);border-radius:16px;padding:12px 16px;font-size:14px;line-height:20px;color:var(--onv)}
 .errbox{margin:0;background:var(--errc);color:var(--oerrc);border-radius:16px;padding:12px 16px;font-size:14px;line-height:20px;display:flex;gap:10px;align-items:flex-start}
 .small{font-size:12px;line-height:16px;color:var(--onv)}
+.news{display:flex;flex-direction:column;background:var(--newsb);color:var(--newsc);border:1px solid var(--newsl);border-radius:20px;padding:12px 14px;font-size:14px;line-height:20px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.news-h{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer;border-radius:12px}
+.news-h:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.news-t{flex:1;min-width:0}
+.news-chev{flex:none;transition:transform .35s var(--e-out)}
+.news-h[aria-expanded="true"] .news-chev{transform:rotate(180deg)}
+.news-b{display:flex;flex-direction:column;gap:8px;padding:10px 0 4px 52px}
+@media (min-width:1180px){
+  .news{position:fixed;top:88px;right:24px;width:min(340px,calc((100vw - 560px) / 2 - 48px));z-index:5;padding:16px 18px;box-shadow:0 8px 28px rgba(0,0,0,.06);max-height:calc(100vh - 112px);overflow:auto}
+  .news-h{cursor:default;align-items:flex-start}
+  .news-chev{display:none}
+  .news-b[hidden]{display:flex!important}
+  .news-b{padding:10px 0 0}
+}
+.news-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--newsi);display:flex;align-items:center;justify-content:center;font-size:20px}
+.news-t{font-size:15px;line-height:21px;font-weight:600}
+.news-s{font-size:13px;line-height:18px;opacity:.85}
+.tier{display:flex;align-items:center;gap:14px;background:var(--s3);border-radius:16px;padding:12px 14px;transition:background-color .4s}
+.tier-e{flex:none;width:44px;height:44px;border-radius:14px;background:var(--s1);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1}
 .lang{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 10px;border-radius:18px;border:1px solid var(--olv);color:var(--onv);transition:border-color .2s,background-color .2s,color .2s}
 .lang:hover{background:var(--s3);color:var(--on)}
 .lang:focus-within{border-color:var(--on);color:var(--on)}
@@ -147,6 +168,20 @@ dialog code{font-family:var(--mono);font-size:12px}
 
 <main style="flex:1;display:flex;justify-content:center;padding:40px 16px 32px">
   <div style="width:100%;max-width:560px;display:flex;flex-direction:column;gap:24px">
+
+    <!-- Encadré temporaire : actualité P-256 / courbes elliptiques (déc. 2026). À retirer quand la situation sera claire. -->
+    <aside id="news" class="news enter" role="note">
+      <button id="newsToggle" class="news-h" aria-expanded="false" aria-controls="newsBody">
+        <span class="news-ic" aria-hidden="true">🛡️</span>
+        <b class="news-t">Faille annoncée sur P‑256 et les courbes elliptiques : AllEncrypt n'est pas concerné.</b>
+        <svg class="news-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div id="newsBody" class="news-b" hidden>
+        <span>Début décembre 2026, la NSA a appelé à passer d'urgence à la cryptographie post-quantique, et des chercheurs évoquent une attaque contre P‑256, et peut-être d'autres courbes 256 bits comme Curve25519. Rien n'est encore démontré publiquement.</span>
+        <span>AllEncrypt n'utilise ni courbe elliptique ni RSA pour protéger tes données : uniquement du chiffrement symétrique 256 bits (XChaCha20-Poly1305, Argon2id, BLAKE2b). Il n'est pas visé, et il est déjà prêt pour les ordinateurs quantiques. ✅</span>
+        <span class="news-s">💡 Avec une passkey, préfère ton appareil ou ton gestionnaire (Bitwarden…) au QR code vers un autre téléphone : cette liaison-là utilise P‑256.</span>
+      </div>
+    </aside>
 
     <div class="enter" style="display:flex;flex-direction:column;gap:8px">
       <h1 id="headline" style="margin:0;font-size:40px;line-height:48px;font-weight:400;letter-spacing:-.5px">Chiffre ou déchiffre tes fichiers.</h1>
@@ -215,7 +250,7 @@ dialog code{font-family:var(--mono);font-size:12px}
           </div>
         </div>
 
-        <div style="display:flex;justify-content:flex-end">
+        <div data-flip style="display:flex;justify-content:flex-end">
           <button id="next" class="btn filled" style="padding:0 28px" disabled>Continuer</button>
         </div>
       </div>
@@ -226,10 +261,6 @@ dialog code{font-family:var(--mono);font-size:12px}
           <button id="chipPw" class="btn chip" aria-pressed="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01"/></svg>
             Mot de passe
-          </button>
-          <button id="chipKey" class="btn chip" aria-pressed="false">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>
-            <span id="keyChipLabel">Clé publique</span>
           </button>
           <button id="chipPk" class="btn chip" aria-pressed="false">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 9.6-2"/><path d="M17 11v1.5c0 3.5-2 6.5-5 8"/><path d="M12 11v2c0 2-1 4-3 5.5"/><path d="M7 14.5c0 1.5-.5 2.8-1.5 3.8"/></svg>
@@ -246,9 +277,15 @@ dialog code{font-family:var(--mono);font-size:12px}
               <svg id="eyeOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
-          <div id="strength" hidden style="display:flex;align-items:center;gap:12px">
-            <div style="flex:1;display:flex;gap:4px"><span class="bar"><i></i></span><span class="bar"><i></i></span><span class="bar"><i></i></span><span class="bar"><i></i></span></div>
-            <span id="strengthLabel" style="flex:none;font-size:12px;font-weight:500;color:var(--onv);min-width:64px;text-align:right"></span>
+          <div id="strength" hidden style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div style="flex:1;display:flex;gap:4px"><span class="bar"><i></i></span><span class="bar"><i></i></span><span class="bar"><i></i></span><span class="bar"><i></i></span></div>
+              <span id="strengthLabel" style="flex:none;font-size:13px;font-weight:500;color:var(--on);min-width:72px;text-align:right;font-variant-numeric:tabular-nums"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span id="pwEmoji" aria-hidden="true" style="font-size:22px;line-height:1;width:28px;text-align:center"></span>
+              <span id="pwVerdict" style="font-size:13px;line-height:18px;color:var(--onv)"></span>
+            </div>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <span id="pwHelp" class="small" style="flex:1 1 240px"></span>
@@ -256,27 +293,6 @@ dialog code{font-family:var(--mono);font-size:12px}
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
               Générer
             </button>
-          </div>
-        </div>
-
-        <div id="keyPane" hidden style="display:flex;flex-direction:column;gap:12px">
-          <div id="keyTf" class="tf">
-            <label for="key" id="keyFieldLabel" class="tfl">Clé publique du destinataire</label>
-            <textarea id="key" rows="3" spellcheck="false" autocomplete="off" class="mono" style="resize:none;padding:16px;font-size:12px;line-height:18px;word-break:break-all;max-height:132px"></textarea>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-            <span id="keyHelp" class="small" style="flex:1 1 240px"></span>
-            <button id="genKey" class="btn tonal">Générer une paire de clés</button>
-          </div>
-          <div id="privPanel" hidden style="display:flex;flex-direction:column;gap:10px;background:var(--s3);border-radius:16px;padding:16px">
-            <span style="font-size:14px;font-weight:500">Ta nouvelle clé privée — à garder secrète</span>
-            <code id="privKey" style="font-family:var(--mono);font-size:13px;line-height:20px;word-break:break-all;color:var(--on)"></code>
-            <span class="small">Paire post-quantique X-Wing (ML-KEM-768 + X25519). La clé publique ci-dessus peut être partagée librement ; seule cette clé privée permet de déchiffrer. Sauvegarde-la maintenant : elle ne sera plus affichée après « Recommencer ».</span>
-            <div style="display:flex;gap:4px 8px;flex-wrap:wrap;justify-content:flex-end">
-              <button id="copyPub" class="btn ghost text-btn">Copier la clé publique</button>
-              <button id="copyPriv" class="btn ghost text-btn">Copier la clé privée</button>
-              <button id="savePriv" class="btn tonal">Enregistrer en .txt</button>
-            </div>
           </div>
         </div>
 
@@ -326,19 +342,26 @@ dialog code{font-family:var(--mono);font-size:12px}
           <span id="pkHelp" class="small"></span>
         </div>
 
-        <div id="passesPane" style="display:flex;flex-direction:column;gap:12px;padding-top:4px">
+        <div id="passesPane" data-flip style="display:flex;flex-direction:column;gap:12px;padding-top:4px">
           <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
             <label for="passes" style="display:flex;flex-direction:column;gap:2px">
               <span style="font-size:16px;font-weight:500">Passes de chiffrement</span>
               <span class="small">Chaque passe ajoute une couche avec sa propre clé.</span>
             </label>
-            <span id="passesVal" style="flex:none;min-width:64px;height:40px;padding:0 12px;border-radius:12px;background:var(--pc);color:var(--opc);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center">×1</span>
+            <span id="passesVal" style="flex:none;min-width:64px;gap:4px;white-space:nowrap;height:40px;padding:0 12px;border-radius:12px;background:var(--pc);color:var(--opc);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center">×1</span>
           </div>
-          <input id="passes" class="rng" type="range" min="1" max="64" step="1" value="1">
+          <input id="passes" class="rng" type="range" min="1" max="64" step="1" value="1" aria-describedby="tierName">
           <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--onv);font-variant-numeric:tabular-nums;gap:8px">
             <span>1 · rapide</span>
             <span id="passesHint" style="text-align:center">1 couche</span>
             <span>64 · maximal</span>
+          </div>
+          <div id="tier" class="tier" aria-live="polite">
+            <span id="tierEmoji" class="tier-e" aria-hidden="true">⚡</span>
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+              <span id="tierName" style="font-size:15px;font-weight:500"></span>
+              <span id="tierDesc" class="small" style="font-size:13px;line-height:18px"></span>
+            </div>
           </div>
         </div>
         <p id="decNote" class="note" hidden></p>
@@ -348,7 +371,7 @@ dialog code{font-family:var(--mono);font-size:12px}
           <span id="errText"></span>
         </p>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div data-flip style="display:flex;justify-content:space-between;align-items:center;gap:12px">
           <button id="back" class="btn ghost" style="height:48px;padding:0 16px 0 12px;border-radius:24px">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
             Retour
@@ -414,7 +437,7 @@ dialog code{font-family:var(--mono);font-size:12px}
     <select id="langSel" aria-label="Langue"></select>
     <svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
   </label>
-  <span>AllEncrypt · chiffrement côté client · XChaCha20-Poly1305 · Argon2id · X-Wing (ML-KEM-768 + X25519) · Passkeys · Code source ouvert</span>
+  <span>AllEncrypt · chiffrement côté client · XChaCha20-Poly1305 · Argon2id · BLAKE2b · Passkeys · Code source ouvert</span>
 </footer>
 
 <div id="snack" class="snack" role="status" hidden></div>
@@ -426,7 +449,6 @@ dialog code{font-family:var(--mono);font-size:12px}
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span data-i18n-html><b>Tout se passe ici.</b> Le chiffrement tourne dans ton navigateur (libsodium en WebAssembly). Aucun fichier, message ni secret n'est envoyé où que ce soit — la page interdit même toute connexion sortante.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span data-i18n-html><b>Par couches.</b> Chaque passe chiffre les données avec XChaCha20-Poly1305 et sa propre clé. Les données sont traitées par blocs de 64 Ko, chacun authentifié : la moindre modification est détectée.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01"/></svg></span><span data-i18n-html><b>Mot de passe.</b> Chaque couche dérive sa clé du mot de passe avec Argon2id (64 Mo de mémoire, sel distinct), ce qui rend les attaques par force brute très coûteuses.</span></li>
-    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><span data-i18n-html><b>Clé publique post-quantique.</b> Chiffre pour quelqu'un avec sa clé publique (<code>AEPQ:…</code>) : seul le détenteur de la clé privée (<code>AESQ:…</code>) pourra ouvrir le fichier. Encapsulation hybride X-Wing (ML-KEM-768 + X25519), une par couche : sûre tant que l'un des deux tient, y compris face à un ordinateur quantique.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V8a5 5 0 0 1 9.6-2"/><path d="M17 11v1.5c0 3.5-2 6.5-5 8"/><path d="M12 11v2c0 2-1 4-3 5.5"/></svg></span><span data-i18n-html><b>Passkey.</b> Ta passkey fournit le secret de chiffrement après ta validation (empreinte, visage, code ou mot de passe maître). Si ton gestionnaire gère l'extension WebAuthn PRF, le secret est calculé par la passkey elle-même ; sinon (Bitwarden, par exemple), c'est un secret aléatoire de 256 bits enregistré dans la passkey à sa création, protégé par ton coffre. Il faut la même passkey pour déchiffrer, sur ce même site : une passkey est liée au domaine <code id="howHost"></code>.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span><span data-i18n-html><b>Détection automatique.</b> Un fichier <code>.enc</code> ou un message commençant par <code>AE1:</code> est déchiffré ; tout le reste est chiffré. Le nombre de passes est inscrit dans l'en-tête.</span></li>
   </ul>
@@ -446,8 +468,8 @@ dialog code{font-family:var(--mono);font-size:12px}
    En-tête (petit-boutiste) :
      0  "AE1"            octets magiques
      3  version = 1
-     4  mode : 1 = mot de passe (Argon2id), 2 = clé publique X25519 (ancien, déchiffrement seul),
-              3 = passkey (WebAuthn PRF), 4 = clé publique post-quantique X-Wing (ML-KEM-768 + X25519),
+     4  mode : 1 = mot de passe (Argon2id), 3 = passkey (WebAuthn PRF),
+              2 et 4 = clé publique (X25519, X-Wing) : modes retirés, seulement reconnus,
               5 = passkey sans PRF (secret aléatoire stocké comme identifiant utilisateur, ex. Bitwarden)
      5  passes : 1..64
      6  taille de bloc (u32) = 65536
@@ -468,8 +490,7 @@ dialog code{font-family:var(--mono);font-size:12px}
    Message : "AE1:" + base64url(fichier chiffré).
    ===================================================================== */
 const MAGIC = [0x41, 0x45, 0x31], VERSION = 1, MODE_PW = 1, MODE_PK = 2, MODE_PASSKEY = 3, MODE_PQ = 4, MODE_UH = 5;
-const XW_PK = 1216, XW_CT = 1120, XW_SEED = 32;
-const PQ_CONTEXT = "AllEncrypt-AE1-XWing-v1";
+const XW_CT = 1120; // modes 2 et 4 (clé publique, retirés) : reconnus pour un message clair, plus déchiffrés
 const PRF_SALT = 32, MAX_CRED_ID = 1023;
 const PASSKEY_CONTEXT = "AllEncrypt-AE1-passkey-v1";
 const UH_CONTEXT = "AllEncrypt-AE1-passkey-uh-v1";
@@ -477,7 +498,6 @@ const UH_MIN = 16, UH_LEN = 32; // longueur du secret stocké comme identifiant 
 const CHUNK = 65536, SALT = 16, SSH = 24, ABYTES = 17;
 const ARGON_OPS = 3, ARGON_MEM_KIB = 65536;
 const MAX_PASSES = 64;
-const PK_CONTEXT = "AllEncrypt-AE1-X25519-v1";
 const BATCH = 64; // blocs lus d'un coup (4 Mio)
 
 class UserError extends Error {}
@@ -584,9 +604,6 @@ const maxHeaderLen = Math.max(18 + MAX_PASSES * (32 + SSH), 44 + MAX_CRED_ID + M
 function kdfPw(password, salt, ops, memKib) {
   return sodium.crypto_pwhash(32, te.encode(password.normalize("NFC")), salt, ops, memKib * 1024, sodium.crypto_pwhash_ALG_ARGON2ID13);
 }
-function kdfPk(shared, epk, rpk) {
-  return sodium.crypto_generichash(32, concat([shared, epk, rpk]), te.encode(PK_CONTEXT));
-}
 function kdfPasskey(prf, salt) {
   return sodium.crypto_generichash(32, concat([te.encode(PASSKEY_CONTEXT), salt]), prf);
 }
@@ -595,36 +612,6 @@ function kdfUh(uh, fileSalt, salt) {
 }
 // Secret fourni par une passkey : { kind: "prf", key: 32 o } ou { kind: "uh", key: 16..64 o }
 const pkKeyOk = (sec) => !!(sec && sec.key && (sec.kind === "prf" ? sec.key.length === 32 : sec.kind === "uh" && sec.key.length >= UH_MIN && sec.key.length <= 64));
-function kdfPq(ss, ct, pkHash) {
-  return sodium.crypto_generichash(32, concat([ss, ct, pkHash]), te.encode(PQ_CONTEXT));
-}
-/* Clés :
-   AEPQ:… clé publique post-quantique X-Wing (1216 o)   AESQ:… clé privée X-Wing (graine de 32 o)
-   AEPK:… / AESK:… anciennes clés X25519 (déchiffrement des anciens fichiers uniquement) */
-const KEY_LEGACY_PUB = "Cette clé publique (AEPK:…) utilise l'ancien format X25519 seul, qui n'est plus considéré comme assez sûr. Demande au destinataire une nouvelle clé post-quantique (AEPQ:…) ou génère une nouvelle paire.";
-function parseKey(str, want /* "pub" | "priv" */, mode /* MODE_PQ | MODE_PK pour "priv" */) {
-  let s = (str || "").replace(/\s+/g, "");
-  const m = /^AE(PQ|SQ|PK|SK):(.*)$/i.exec(s);
-  let t = null;
-  if (m) { t = m[1].toUpperCase(); s = m[2]; }
-  const k = b64uDecode(s);
-  if (want === "pub") {
-    if (t === "SQ" || t === "SK") throw new UserError(T("Tu as collé une clé privée. Pour chiffrer, il faut la clé publique du destinataire (AEPQ:…)."));
-    if (t === "PK" || (!t && k && k.length === 32)) throw new UserError(T(KEY_LEGACY_PUB));
-    if (!k || k.length !== XW_PK) throw new UserError(T("Clé publique invalide : elle doit commencer par AEPQ: et être copiée en entier (≈ 1 600 caractères)."));
-    try { const r = sodium.crypto_kem_xwing_enc(k); sodium.memzero(r.sharedSecret); }
-    catch (e) { throw new UserError(T("Clé publique invalide ou altérée : recopie-la en entier (AEPQ:…).")); }
-    return k;
-  }
-  if (t === "PQ" || t === "PK") throw new UserError(T("Ceci est une clé publique. Pour déchiffrer, il faut ta clé privée (AESQ:…)."));
-  if (mode === MODE_PQ && t === "SK") throw new UserError(T("Ce contenu a été chiffré pour une clé post-quantique : il faut la clé privée AESQ:… correspondante."));
-  if (mode === MODE_PK && t === "SQ") throw new UserError(T("Ce contenu a été chiffré avec une ancienne clé X25519 : il faut la clé privée AESK:… correspondante."));
-  if (!k || k.length !== 32) throw new UserError(T("Clé privée invalide : elle doit ressembler à {k} (43 caractères après les deux-points).", { k: mode === MODE_PK ? "AESK:…" : "AESQ:…" }));
-  return k;
-}
-const fmtPub = (k) => "AEPQ:" + b64uEncode(k);
-const fmtPriv = (k) => "AESQ:" + b64uEncode(k);
-
 /* ---------- passkeys (WebAuthn : extension PRF, ou secret stocké comme identifiant utilisateur) ---------- */
 const PASSKEY_API = !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
 const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -637,6 +624,7 @@ function webauthnError(e) {
   if (n === "NotSupportedError") return new UserError(T("Ce navigateur ou cet appareil ne permet pas de créer ce type de passkey."));
   return new UserError(T("Erreur de passkey : {m}", { m: e && e.message ? e.message : e }));
 }
+const PUBKEY_GONE = "Ce contenu a été chiffré avec une clé publique : ce mode a été retiré d'AllEncrypt, il ne peut plus être déchiffré ici.";
 const NO_SECRET = "Cette passkey n'a fourni aucun secret utilisable (ni extension PRF, ni identifiant AllEncrypt). Crée une nouvelle passkey avec « Créer une passkey ».";
 const NEED_PRF = "Ce contenu a été chiffré avec le secret PRF d'une passkey, que ce gestionnaire ne fournit pas. Utilise le gestionnaire qui contient cette passkey : dans la fenêtre de Bitwarden, choisis « Utiliser votre appareil ou clé matérielle ».";
 const NEED_UH = "Cette passkey ne correspond pas : choisis la passkey AllEncrypt utilisée pour chiffrer ce contenu.";
@@ -719,10 +707,8 @@ const credLabel = (id) => "ID " + b64uEncode(id).slice(0, 12) + "…";
 // onKdf(i, n) est appelé après chaque dérivation de clé.
 // secret : mot de passe (pw), clé publique AEPK (key) ou { credId, prf, prfSalt } (passkey).
 async function makeEncryptor(method, secret, passes, onKdf) {
-  const mode = method === "pw" ? MODE_PW : method === "passkey" ? (secret && secret.kind === "uh" ? MODE_UH : MODE_PASSKEY) : MODE_PQ;
+  const mode = method === "pw" ? MODE_PW : secret && secret.kind === "uh" ? MODE_UH : MODE_PASSKEY;
   const isPasskey = mode === MODE_PASSKEY || mode === MODE_UH;
-  const rpk = mode === MODE_PQ ? parseKey(secret, "pub") : null;
-  const rpkHash = rpk ? sodium.crypto_generichash(32, rpk) : null;
   if (isPasskey) {
     if (!pkKeyOk(secret) || !secret.prfSalt || secret.prfSalt.length !== PRF_SALT) throw new UserError(T("Aucune passkey prête : choisis ou crée une passkey."));
     if (!secret.credId || secret.credId.length < 1 || secret.credId.length > MAX_CRED_ID) throw new UserError(T("Identifiant de passkey invalide."));
@@ -733,15 +719,10 @@ async function makeEncryptor(method, secret, passes, onKdf) {
       const salt = sodium.randombytes_buf(SALT);
       params.push(salt);
       keys.push(mode === MODE_UH ? kdfUh(secret.key, secret.prfSalt, salt) : kdfPasskey(secret.key, salt));
-    } else if (mode === MODE_PW) {
+    } else {
       const salt = sodium.randombytes_buf(SALT);
       params.push(salt);
       keys.push(kdfPw(secret, salt, ARGON_OPS, ARGON_MEM_KIB));
-    } else {
-      const r = sodium.crypto_kem_xwing_enc(rpk);
-      params.push(r.ciphertext);
-      keys.push(kdfPq(r.sharedSecret, r.ciphertext, rpkHash));
-      sodium.memzero(r.sharedSecret);
     }
     await onKdf(i + 1, passes);
   }
@@ -777,33 +758,8 @@ async function makeDecryptor(info, method, secret, onKdf) {
       keys.push(kdfPw(secret, info.params[i], info.ops, info.memKib));
       await onKdf(i + 1, info.passes);
     }
-  } else if (info.mode === MODE_PQ) {
-    if (method !== "key") throw new UserError(T("Ce contenu a été chiffré pour une clé publique : il faut la clé privée correspondante."));
-    const seed = parseKey(secret, "priv", MODE_PQ);
-    const kp = sodium.crypto_kem_xwing_seed_keypair(seed);
-    const pkHash = sodium.crypto_generichash(32, kp.publicKey);
-    for (let i = 0; i < info.passes; i++) {
-      let ss;
-      try { ss = sodium.crypto_kem_xwing_dec(info.params[i], kp.privateKey); }
-      catch (e) { throw new UserError(T("Clé privée incorrecte, ou contenu modifié.")); }
-      keys.push(kdfPq(ss, info.params[i], pkHash));
-      sodium.memzero(ss);
-      await onKdf(i + 1, info.passes);
-    }
-    sodium.memzero(seed); sodium.memzero(kp.privateKey);
   } else {
-    if (method !== "key") throw new UserError(T("Ce contenu a été chiffré pour une clé publique : il faut la clé privée correspondante."));
-    const sk = parseKey(secret, "priv", MODE_PK);
-    const rpk = sodium.crypto_scalarmult_base(sk);
-    for (let i = 0; i < info.passes; i++) {
-      let shared;
-      try { shared = sodium.crypto_scalarmult(sk, info.params[i]); }
-      catch (e) { throw new UserError(T("En-tête invalide : clé éphémère incorrecte.")); }
-      keys.push(kdfPk(shared, info.params[i], rpk));
-      sodium.memzero(shared);
-      await onKdf(i + 1, info.passes);
-    }
-    sodium.memzero(sk);
+    throw new UserError(T(PUBKEY_GONE));
   }
   const states = keys.map((k, i) => {
     const st = sodium.crypto_secretstream_xchacha20poly1305_init_pull(info.ssh[i], k);
@@ -861,8 +817,7 @@ async function decryptBody(dec, start, size, read, emit, onData) {
         let r = false;
         try { r = pull(dec.states[l], data, dec.ad); } catch (e) { r = false; }
         if (!r) throw new UserError(idx === 1
-          ? (dec.mode === MODE_PK || dec.mode === MODE_PQ ? T("Clé privée incorrecte, ou contenu modifié.")
-             : dec.mode === MODE_PASSKEY || dec.mode === MODE_UH ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.")
+          ? (dec.mode === MODE_PASSKEY || dec.mode === MODE_UH ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.")
              : T("Mot de passe incorrect, ou contenu modifié."))
           : T("Le contenu a été modifié ou endommagé : déchiffrement interrompu."));
         if ((r.tag === TAG_FIN) !== last) throw new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
@@ -891,13 +846,14 @@ const $ = (id) => document.getElementById(id);
 const st = {
   kind: "file", step: 1, file: null, fileInfo: null, fileBad: false,
   text: "", textInfo: null, textBad: false,
-  method: "pw", pw: "", show: false, key: "", priv: "", genPub: "", passes: 1,
+  method: "pw", pw: "", show: false, passes: 1, fileOld: false, textOld: false,
   prog: 0, err: "", out: null, outName: "", outText: "",
   enc: true, usedPasses: 1, usedMethod: "pw",
   pkSel: null, pkPending: null, pkBusy: false,
 };
 const HOST = location.hostname || T("ce site");
-const methodOf = (mode) => mode === MODE_PK || mode === MODE_PQ ? "key" : mode === MODE_PASSKEY || mode === MODE_UH ? "passkey" : "pw";
+const methodOf = (mode) => mode === MODE_PASSKEY || mode === MODE_UH ? "passkey" : "pw";
+const isOldMode = (info) => !!info && (info.mode === MODE_PK || info.mode === MODE_PQ);
 function clearPasskey() {
   if (st.pkSel && st.pkSel.key) st.pkSel.key.fill(0);
   if (st.pkPending && st.pkPending.uh) st.pkPending.uh.fill(0);
@@ -929,15 +885,40 @@ function isEnc() {
 function decInfo() { return st.kind === "text" ? st.textInfo : st.fileInfo; }
 function hasInput() { return st.kind === "text" ? st.text.trim().length > 0 : !!st.file; }
 
-function strength(pw) {
-  let score = 0;
-  if (pw.length >= 8) score++;
-  if (pw.length >= 14) score++;
-  if (pw.length >= 20) score++;
-  const cls = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
-  if (cls >= 3 && pw.length >= 8) score++;
-  return Math.min(4, score);
+/* Entropie estimée du mot de passe (bits) : taille de l'alphabet utilisé × longueur,
+   les répétitions et suites (aaa, abc, 123) comptent peu, les mots très courants presque rien. */
+const COMMON_PW = ["password", "motdepasse", "azerty", "qwerty", "qwertz", "123456", "654321", "admin", "letmein", "bonjour", "soleil", "iloveyou", "jetaime", "welcome", "abc123", "dragon", "monkey", "football", "princess", "secret", "master", "passw0rd"];
+function pwBits(pw) {
+  if (!pw) return 0;
+  const cps = [...pw];
+  let pool = 0;
+  if (/[a-z]/.test(pw)) pool += 26;
+  if (/[A-Z]/.test(pw)) pool += 26;
+  if (/[0-9]/.test(pw)) pool += 10;
+  if (/[ -\/:-@\[-`{-~]/.test(pw)) pool += 33;
+  if (/[^\x00-\x7F]/.test(pw)) pool += 64;
+  const per = Math.log2(Math.max(pool, 10));
+  let eff = 0;
+  for (let i = 0; i < cps.length; i++) {
+    const c = cps[i].codePointAt(0), p = i ? cps[i - 1].codePointAt(0) : -9;
+    eff += c === p || Math.abs(c - p) === 1 ? 0.25 : 1;
+  }
+  let bits = eff * per;
+  const low = pw.toLowerCase();
+  for (const w of COMMON_PW) if (low.includes(w)) bits -= Math.max(0, w.length * per - 8);
+  return Math.max(0, Math.round(bits));
 }
+const PW_LEVELS = [
+  [28, "😱", "Se devine en un clin d'œil."],
+  [36, "😬", "Faible : un ordinateur motivé finira par le trouver."],
+  [50, "😐", "Moyen : ça tient face aux curieux, pas face à un pro."],
+  [64, "🙂", "Correct : il faudrait des années de calcul."],
+  [80, "💪", "Solide : des siècles de calcul."],
+  [100, "🛡️", "Excellent : hors de portée des pirates."],
+  [128, "🏰", "Imprenable : même une agence d'État abandonne."],
+  [Infinity, "🌌", "Niveau cosmique : l'univers s'éteindra avant."],
+];
+const pwLevel = (b) => PW_LEVELS.find((l) => b < l[0]);
 
 /* =====================================================================
    Moteur d'animation (Web Animations API)
@@ -986,9 +967,21 @@ function animateCard(h0, h1, minD) {
 function morphCard(mutate) {
   if (RM.matches || !onScreen(card)) { mutate(); return; }
   const h0 = card.getBoundingClientRect().height;
+  // FLIP : les rangées marquées data-flip (boutons Continuer, Retour/Chiffrer…) glissent vers leur nouvelle place
+  const flips = [...card.querySelectorAll("[data-flip]")].filter(onScreen).map((el) => [el, el.getBoundingClientRect().top]);
   if (cardAnim) { cardAnim.cancel(); cardAnim = null; card.style.overflow = ""; }
   mutate();
-  animateCard(h0, finalCardHeight());
+  const h1 = finalCardHeight();
+  animateCard(h0, h1);
+  const d = Math.min(560, 280 + Math.abs(h1 - h0) * 0.6);
+  for (const [el, top0] of flips) {
+    if (!onScreen(el)) continue;
+    const dy = top0 - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) continue;
+    el.getAnimations().forEach((x) => { if (x._flip) x.cancel(); });
+    const a = el.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], { duration: d, easing: E_EMPH, composite: "add" });
+    a._flip = true;
+  }
 }
 function retargetCard() {
   if (!cardAnim || RM.matches) return;
@@ -1222,7 +1215,22 @@ function celebrate(el, instant) {
 
 /* ---------- rendu ---------- */
 let lastStep = 1, lastKind = "file", lastMethod = "pw", lastShow = false, lastPasses = 1;
-const METHOD_ORDER = { pw: 0, key: 1, passkey: 2 };
+const METHOD_ORDER = { pw: 0, passkey: 1 };
+/* Niveaux de sécurité affichés selon le nombre de passes (1 passe est déjà incassable : c'est un clin d'œil). */
+const TIERS = [
+  [1, "⚡", "Éclair", "Déjà incassable (XChaCha20, 256 bits), optimisé pour la vitesse."],
+  [3, "🔐", "Cadenas renforcé", "Une couche en rab, presque sans attendre."],
+  [7, "🚪", "Porte blindée", "Les curieux restent sur le palier."],
+  [12, "🏦", "Coffre-fort de banque", "Plusieurs serrures, chacune avec sa propre clé."],
+  [20, "🏰", "Forteresse", "Remparts, douves et pont-levis relevé."],
+  [31, "🪖", "Base militaire", "Zone interdite, gardes armés à chaque entrée."],
+  [44, "🚀", "Silo à missiles", "Enterré sous des mètres de béton armé."],
+  [56, "🛰️", "Station orbitale", "Littéralement hors d'atteinte."],
+  [63, "☢️", "Abri antiatomique", "Conçu pour encaisser l'impensable."],
+  [64, "🏔️", "Bunker nucléaire militaire", "Niveau maximal : même la fin du monde reste à la porte."],
+];
+const tierOf = (n) => TIERS.find((t) => n <= t[0]);
+let lastTier = null;
 
 function render() {
   const isText = st.kind === "text";
@@ -1266,12 +1274,12 @@ function render() {
     $("fileSize").textContent = fmtSize(st.file.size);
     const mb = $("modeBadge");
     mb.className = "badge" + (st.fileBad ? " bad" : !enc ? " strong" : "");
-    setT(mb, st.fileBad ? T("Fichier .enc illisible") : enc ? T("Sera chiffré") : T("Sera déchiffré"));
+    setT(mb, st.fileOld ? T("Clé publique : mode retiré") : st.fileBad ? T("Fichier .enc illisible") : enc ? T("Sera chiffré") : T("Sera déchiffré"));
   }
   const hasText = st.text.trim().length > 0;
   swapTo("textHint", [$("textBadge"), $("textHint")], hasText ? $("textBadge") : $("textHint"), { axis: "y" });
   $("textBadge").className = "badge" + (st.textBad ? " bad" : st.textInfo ? " strong" : "");
-  setT($("textBadgeLabel"), st.textBad ? T("Message chiffré incomplet ou endommagé") : st.textInfo ? T("Message chiffré détecté · sera déchiffré") : T("Sera chiffré"));
+  setT($("textBadgeLabel"), st.textOld ? T("Clé publique : mode retiré") : st.textBad ? T("Message chiffré incomplet ou endommagé") : st.textInfo ? T("Message chiffré détecté · sera déchiffré") : T("Sera chiffré"));
   $("msg").classList.toggle("mono", !!(st.textInfo || st.textBad));
   $("msg").style.fontSize = st.textInfo || st.textBad ? "13px" : "16px";
   $("textCount").textContent = st.text.length ? T("{n} caractères", { n: nf(st.text.length) }) : "";
@@ -1281,14 +1289,11 @@ function render() {
   const lockMode = !enc && info ? info.mode : 0;
   const isPk = st.method === "passkey";
   $("chipPw").setAttribute("aria-pressed", String(st.method === "pw"));
-  $("chipKey").setAttribute("aria-pressed", String(st.method === "key"));
   $("chipPk").setAttribute("aria-pressed", String(isPk));
   $("chipPw").disabled = !!lockMode && lockMode !== MODE_PW;
-  $("chipKey").disabled = !!lockMode && lockMode !== MODE_PK && lockMode !== MODE_PQ;
   $("chipPk").disabled = !!lockMode && lockMode !== MODE_PASSKEY && lockMode !== MODE_UH;
-  setT($("keyChipLabel"), enc ? T("Clé publique") : T("Clé privée"));
-  const paneOf = { pw: $("pwPane"), key: $("keyPane"), passkey: $("pkPane") };
-  swapTo("method", [$("pwPane"), $("keyPane"), $("pkPane")], paneOf[st.method],
+  const paneOf = { pw: $("pwPane"), passkey: $("pkPane") };
+  swapTo("method", [$("pwPane"), $("pkPane")], paneOf[st.method],
     { axis: "x", dir: METHOD_ORDER[st.method] >= METHOD_ORDER[lastMethod] ? 1 : -1 });
   lastMethod = st.method;
 
@@ -1326,44 +1331,51 @@ function render() {
     lastShow = st.show;
   }
   $("toggleShow").setAttribute("aria-label", st.show ? T("Masquer le mot de passe") : T("Afficher le mot de passe"));
-  const sc = strength(st.pw);
+  const bits = pwBits(st.pw), lvl = pwLevel(bits);
+  const sc = bits < 36 ? 1 : bits < 64 ? 2 : bits < 100 ? 3 : 4;
   vis($("strength"), enc && st.pw.length > 0);
   [...document.querySelectorAll("#strength .bar i")].forEach((b, i) => {
     b.style.transform = i < sc ? "scaleX(1)" : "scaleX(0)";
     b.style.transitionDelay = (i * 40) + "ms";
     b.style.background = sc <= 1 ? "var(--err)" : sc === 2 ? "var(--ol)" : sc === 3 ? "var(--on)" : "var(--ok)";
   });
-  setT($("strengthLabel"), [T("Trop court"), T("Faible"), T("Correct"), T("Solide"), T("Excellent")][sc]);
+  $("strengthLabel").textContent = T("≈ {n} bits", { n: nf(bits) });
+  setT($("pwVerdict"), T(lvl[2]));
+  const pe = $("pwEmoji");
+  if (pe.textContent !== lvl[1]) {
+    const had = !!pe.textContent;
+    pe.textContent = lvl[1];
+    if (had && !RM.matches && onScreen(pe)) pe.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 460, easing: SPRING });
+  }
   $("pwHelp").textContent = enc
     ? (isText ? T("Sans ce mot de passe, le message est illisible.") : T("Sans ce mot de passe, le fichier est irrécupérable."))
     : T("Le mot de passe utilisé lors du chiffrement.");
-  $("genPw").hidden = !enc; $("genKey").hidden = !enc;
-
-  // clé publique
-  setT($("keyFieldLabel"), enc ? T("Clé publique du destinataire") : T("Ta clé privée"));
-  $("key").placeholder = enc ? "AEPQ:…" : (lockMode === MODE_PK ? "AESK:…" : "AESQ:…");
-  $("keyHelp").textContent = enc
-    ? (isText ? T("Post-quantique (X-Wing). Seul le détenteur de la clé privée associée pourra ouvrir le message.") : T("Post-quantique (X-Wing). Seul le détenteur de la clé privée associée pourra ouvrir le fichier."))
-    : lockMode === MODE_PK ? T("Ancien format X25519 : ta clé privée AESK:…. Elle ne quitte jamais ton appareil.") : T("Elle ne quitte jamais ton appareil.");
-  $("privKey").textContent = st.priv;
-  vis($("privPanel"), enc && !!st.priv && st.key.trim() === st.genPub);
+  $("genPw").hidden = !enc;
 
   // passes
   $("passesPane").hidden = !enc; $("decNote").hidden = enc;
   if (!enc && info) $("decNote").textContent = T("Le nombre de passes (×{n}) est lu dans l'en-tête : rien à régler.", { n: info.passes });
-  $("passesVal").textContent = "×" + st.passes;
+  $("passesVal").textContent = tierOf(st.passes)[1] + " ×" + st.passes;
   if (st.passes !== lastPasses) { bump($("passesVal")); lastPasses = st.passes; }
   const pct = ((st.passes - 1) / 63 * 100).toFixed(1);
   $("passes").style.background = "linear-gradient(to right, var(--on) 0%, var(--on) " + pct + "%, var(--sc) " + pct + "%, var(--sc) 100%)";
   $("passesHint").textContent = st.passes === 1 ? T("1 couche") : T("{n} couches · ~×{n} en temps", { n: st.passes });
+  const tier = tierOf(st.passes);
+  setT($("tierName"), T(tier[2])); setT($("tierDesc"), T(tier[3]));
+  const te_ = $("tierEmoji");
+  if (te_.textContent !== tier[1]) {
+    te_.textContent = tier[1];
+    if (lastTier && !RM.matches && onScreen(te_)) te_.animate([{ transform: "scale(.3) rotate(-25deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: SPRING });
+  }
+  $("tier").dataset.level = String(TIERS.indexOf(tier));
+  lastTier = tier;
 
   // erreur
   if (st.err) $("errText").textContent = st.err;
   vis($("err"), !!st.err);
   $("pwTf").classList.toggle("bad", !!st.err && st.method === "pw");
-  $("keyTf").classList.toggle("bad", !!st.err && st.method === "key");
   $("start").disabled = st.pkBusy || (isPk ? (enc ? !st.pkSel : !pkOk)
-    : st.method === "pw" ? st.pw.length === 0 : st.key.trim().length === 0);
+    : st.pw.length === 0);
   setT($("actionLabel"), enc ? T("Chiffrer") : isPk ? T("Déverrouiller") : T("Déchiffrer"));
 
   // étape 4 (rempli avant son apparition)
@@ -1392,20 +1404,24 @@ function render() {
 /* ---------- actions ---------- */
 async function pickFile(f) {
   if (!f) return;
-  st.file = f; st.fileInfo = null; st.fileBad = false; st.err = "";
+  st.file = f; st.fileInfo = null; st.fileBad = false; st.fileOld = false; st.err = "";
   if (/\.enc$/i.test(f.name)) {
     try {
       const head = new Uint8Array(await f.slice(0, maxHeaderLen).arrayBuffer());
       st.fileInfo = parseHeader(head);
     } catch (e) { st.fileInfo = null; }
-    st.fileBad = !st.fileInfo;
+    st.fileOld = isOldMode(st.fileInfo);
+    st.fileBad = !st.fileInfo || st.fileOld;
     if (st.fileInfo) st.method = methodOf(st.fileInfo.mode);
-    if (st.fileBad) toast(T("Ce fichier .enc n'a pas été créé par AllEncrypt (ou il est endommagé)."));
+    if (st.fileOld) toast(T(PUBKEY_GONE));
+    else if (st.fileBad) toast(T("Ce fichier .enc n'a pas été créé par AllEncrypt (ou il est endommagé)."));
   }
   render();
 }
 function setText(v) {
   st.text = v; st.textInfo = sniffText(v); st.textBad = !st.textInfo && looksEncText(v);
+  st.textOld = isOldMode(st.textInfo);
+  if (st.textOld) { st.textInfo = null; st.textBad = true; }
   if (st.textInfo) st.method = methodOf(st.textInfo.mode);
   render();
 }
@@ -1417,7 +1433,7 @@ async function run() {
   const isText = st.kind === "text";
   const enc = isEnc();
   const method = st.method;
-  let secret = method === "pw" ? st.pw : method === "key" ? st.key : st.pkSel;
+  let secret = method === "pw" ? st.pw : st.pkSel;
   if (method === "passkey" && !enc) {
     // Appelé tout de suite après le clic (activation utilisateur exigée par certains navigateurs).
     const info0 = decInfo();
@@ -1473,8 +1489,7 @@ async function run() {
     let lastUi = 0;
 
     const onKdf = async (i, n) => {
-      setProgress((kdfW * i / n) / totalW, T(usesArgon ? T("Clé de la passe {i} sur {n}")
-        : method === "passkey" ? T("Clé de la couche {i} sur {n}") : "Encapsulation post-quantique · {i} sur {n}", { i, n }));
+      setProgress((kdfW * i / n) / totalW, T(usesArgon ? "Clé de la passe {i} sur {n}" : "Clé de la couche {i} sur {n}", { i, n }));
       if (usesArgon || i === n) await frame();
     };
     const onData = async (done) => {
@@ -1523,7 +1538,7 @@ async function run() {
     busy = false;
     render();
     if (st.step === 4) { announce($("doneTitle").textContent); focusLater($(isText ? "copy" : "download")); }
-    else { announce(st.err); focusLater(method === "pw" ? $("pw") : method === "key" ? $("key") : $("start")); }
+    else { announce(st.err); focusLater(method === "pw" ? $("pw") : $("start")); }
   }
 }
 
@@ -1551,10 +1566,10 @@ function restart() {
   clearPasskey();
   Object.assign(st, {
     step: 1, file: null, fileInfo: null, fileBad: false, text: "", textInfo: null,
-    pw: "", show: false, key: "", priv: "", genPub: "", passes: 1, prog: 0, err: "", textBad: false,
+    pw: "", show: false, passes: 1, prog: 0, err: "", textBad: false, fileOld: false, textOld: false,
     out: null, outName: "", outText: "", method: "pw",
   });
-  $("fileInput").value = ""; $("msg").value = ""; $("pw").value = ""; $("key").value = ""; $("passes").value = "1";
+  $("fileInput").value = ""; $("msg").value = ""; $("pw").value = ""; $("passes").value = "1";
   render();
 }
 
@@ -1603,18 +1618,17 @@ window.addEventListener("drop", (e) => {
   if (st.step === 1 && st.kind === "file" && !st.file && e.dataTransfer && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]);
 });
 $("fileInput").onchange = (e) => pickFile(e.target.files[0]);
-$("clearFile").onclick = () => { st.file = null; st.fileInfo = null; st.fileBad = false; $("fileInput").value = ""; render(); focusLater($("fileInput")); };
+$("clearFile").onclick = () => { st.file = null; st.fileInfo = null; st.fileBad = false; st.fileOld = false; $("fileInput").value = ""; render(); focusLater($("fileInput")); };
 
 $("msg").addEventListener("input", (e) => setText(e.target.value));
 
 $("next").onclick = () => {
   st.step = 2; st.err = ""; render();
   const enc = isEnc();
-  focusLater(st.method === "pw" ? $("pw") : st.method === "key" ? $("key") : enc ? (st.pkSel ? $("start") : $("pkUse")) : $("start"));
+  focusLater(st.method === "pw" ? $("pw") : enc ? (st.pkSel ? $("start") : $("pkUse")) : $("start"));
 };
 $("back").onclick = () => { st.step = 1; st.err = ""; render(); focusLater($("next")); };
 $("chipPw").onclick = () => { st.method = "pw"; st.err = ""; render(); };
-$("chipKey").onclick = () => { st.method = "key"; st.err = ""; render(); };
 $("chipPk").onclick = () => { st.method = "passkey"; st.err = ""; render(); };
 
 async function choosePasskey(mode /* "use" | "create" | "activate" */) {
@@ -1667,22 +1681,6 @@ $("genPw").onclick = async () => {
   $("pw").value = st.pw; st.show = true; st.err = ""; render();
   if (!RM.matches) $("pw").animate([{ opacity: .2, letterSpacing: "2px" }, { opacity: 1, letterSpacing: "0px" }], { duration: 420, easing: E_OUT });
 };
-$("key").addEventListener("input", (e) => { st.key = e.target.value; st.err = ""; render(); });
-$("genKey").onclick = async () => {
-  await sodiumReady;
-  const kp = sodium.crypto_kem_xwing_keypair();
-  st.key = st.genPub = fmtPub(kp.publicKey); st.priv = fmtPriv(kp.privateKey);
-  sodium.memzero(kp.privateKey);
-  $("key").value = st.key; st.err = ""; render();
-  if (!RM.matches) $("key").animate([{ opacity: .2 }, { opacity: 1 }], { duration: 420, easing: E_OUT });
-};
-$("copyPub").onclick = () => copyText(st.genPub, T("Clé publique copiée"));
-$("copyPriv").onclick = () => copyText(st.priv, T("Clé privée copiée"));
-$("savePriv").onclick = () => downloadBlob(new Blob([
-  T("AllEncrypt — paire de clés post-quantique X-Wing (ML-KEM-768 + X25519)") + "\n\n" +
-  T("Clé publique (à partager) :") + "\n" + st.genPub + "\n\n" +
-  T("Clé privée (à garder secrète, elle seule permet de déchiffrer) :") + "\n" + st.priv + "\n"
-], { type: "text/plain" }), T("allencrypt-cles.txt"));
 $("passes").addEventListener("input", (e) => { st.passes = Math.max(1, Math.min(64, parseInt(e.target.value, 10) || 1)); render(); });
 $("start").onclick = run;
 
@@ -1717,7 +1715,7 @@ function applyStatic() {
   document.querySelectorAll("[aria-label],[placeholder],[title]").forEach((el) => {
     el._aeA = el._aeA || {};
     for (const a of ["aria-label", "placeholder", "title"]) {
-      if (!el.hasAttribute(a) || el.id === "key" || el.id === "pkName") continue;
+      if (!el.hasAttribute(a) || el.id === "pkName") continue;
       if (el._aeA[a] === undefined) el._aeA[a] = el.getAttribute(a);
       el.setAttribute(a, T(el._aeA[a]));
     }
@@ -1749,6 +1747,21 @@ async function setLang(l) {
   });
 }
 langSel.addEventListener("change", () => setLang(langSel.value));
+
+/* Encadré d'actualité : sur le côté en grand écran, repliable sur mobile. */
+const WIDE = window.matchMedia ? matchMedia("(min-width: 1180px)") : { matches: false };
+function syncNews() {
+  $("newsToggle").setAttribute("aria-expanded", String(WIDE.matches || !$("newsBody").hidden));
+  $("newsToggle").tabIndex = WIDE.matches ? -1 : 0;
+}
+if (WIDE.addEventListener) WIDE.addEventListener("change", syncNews);
+syncNews();
+$("newsToggle").onclick = () => {
+  if (WIDE.matches) return;
+  const open = $("newsToggle").getAttribute("aria-expanded") !== "true";
+  $("newsToggle").setAttribute("aria-expanded", String(open));
+  vis($("newsBody"), open);
+};
 applyStatic();
 
 /* ---------- application installable (PWA) ---------- */

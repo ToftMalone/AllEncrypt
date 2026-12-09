@@ -4,10 +4,13 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
 
 - **Fichier** : un `.enc` est déchiffré, tout autre fichier est chiffré (traitement par blocs de 64 Kio).
 - **Message** : le résultat chiffré est un texte copiable `AE1:<base64url>`, reconnu automatiquement.
-- **Passes** : 1 à 64 couches XChaCha20‑Poly1305 (libsodium `secretstream`), chacune avec sa propre clé.
-- **Mot de passe** : Argon2id (64 Mio, 3 itérations), un sel distinct par passe.
-- **Clé publique post‑quantique** : X‑Wing (ML‑KEM‑768 + X25519), une encapsulation par passe (`AEPQ:…` / `AESQ:…`).
-  Les anciens fichiers chiffrés avec une clé X25519 seule (`AESK:…`) restent déchiffrables.
+- **Passes** : 1 à 64 couches XChaCha20‑Poly1305 (libsodium `secretstream`), chacune avec sa propre clé,
+  avec un niveau affiché pour le fun (⚡ Éclair → 🏔️ Bunker nucléaire militaire). Une seule passe est déjà incassable.
+- **Mot de passe** : Argon2id (64 Mio, 3 itérations), un sel distinct par passe. La force estimée est affichée
+  en bits, avec un emoji et un verdict.
+- **Uniquement de la cryptographie symétrique 256 bits** (XChaCha20‑Poly1305, Argon2id, BLAKE2b) : pas de
+  courbe elliptique ni de RSA, donc non concerné par les attaques annoncées sur P‑256, et prêt pour le quantique.
+  Le chiffrement par clé publique (modes 2 et 4) a été retiré : ces fichiers sont reconnus mais plus déchiffrés.
 - **Passkey** : crée une passkey ou utilise une passkey AllEncrypt existante ; la même passkey est demandée
   pour déchiffrer. Une passkey est liée au domaine : garde le site à la même adresse.
   - Si le gestionnaire fournit l'extension **WebAuthn PRF** (Gestionnaire de mots de passe Google, iCloud,
@@ -35,17 +38,13 @@ Le site est statique : `index.html`, `i18n.js`, `sw.js`, `manifest.webmanifest`,
 |---|---|
 | 0–2 | `AE1` |
 | 3 | version (1) |
-| 4 | mode : 1 = mot de passe, 2 = clé publique X25519 (ancien), 3 = passkey (PRF), 4 = clé publique X‑Wing, 5 = passkey (secret `user.id`) |
+| 4 | mode : 1 = mot de passe, 3 = passkey (PRF), 5 = passkey (secret `user.id`) ; 2 et 4 = clé publique (retirés) |
 | 5 | nombre de passes (1–64) |
 | 6–9 | taille de bloc (u32 LE, 65536) |
 | mode 1 | opslimit (u32), memlimit en Kio (u32), puis 16 o de sel par passe |
-| mode 2 | 32 o de clé publique éphémère par passe |
 | mode 3 | sel PRF (32 o), longueur de l'identifiant de passkey (u16), identifiant, puis 16 o de sel par passe |
-| mode 4 | 1120 o de chiffré X‑Wing par passe |
 | mode 5 | comme le mode 3 ; les 32 premiers octets sont un sel de fichier |
 | puis | 24 o d'en‑tête `secretstream` par passe |
-
-Mode 4 : clé de la passe *i* = BLAKE2b‑256(clé = `AllEncrypt-AE1-XWing-v1`, ss*ᵢ* ‖ ct*ᵢ* ‖ BLAKE2b‑256(pk)).
 
 Mode 3 : clé de la passe *i* = BLAKE2b‑256(clé = sortie PRF de la passkey, `AllEncrypt-AE1-passkey-v1` ‖ sel*ᵢ*).
 
