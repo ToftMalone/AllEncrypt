@@ -1,7 +1,7 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v3";
+const VERSION = "allencrypt-v4";
 const SHARE_CACHE = "allencrypt-share";
 const FONT_CACHE = "allencrypt-fonts";
 const SHELL = [
@@ -10,11 +10,11 @@ const SHELL = [
   "./manifest.webmanifest",
   "./vendor/libsodium-sumo.js",
   "./vendor/libsodium-wrappers-sumo.js",
-  "./icons/favicon.svg",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/maskable-512.png",
-  "./icons/apple-touch-icon.png",
+  "./icons/logo-graphite.svg",
+  "./icons/logo-graphite-192.png",
+  "./icons/logo-graphite-512.png",
+  "./icons/logo-graphite-maskable-512.png",
+  "./icons/logo-graphite-apple-touch.png",
 ];
 
 self.addEventListener("install", (event) => {
