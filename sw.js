@@ -1,16 +1,20 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v8";
+const VERSION = "allencrypt-v9";
+const V = "?v=9"; // même suffixe que dans index.html : une nouvelle page ne réutilise jamais d'anciens scripts
 const SHARE_CACHE = "allencrypt-share";
-const FONT_CACHE = "allencrypt-fonts";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./i18n.js",
-  "./vendor/libsodium-sumo.js",
-  "./vendor/libsodium-wrappers-sumo.js",
+  "./i18n.js" + V,
+  "./vendor/libsodium-sumo.js" + V,
+  "./vendor/libsodium-wrappers-sumo.js" + V,
+  "./fonts/fonts.css" + V,
+  "./fonts/roboto-flex-latin.woff2",
+  "./fonts/roboto-flex-latin-ext.woff2",
+  "./fonts/roboto-mono-latin.woff2",
   "./icons/logo-graphite.svg",
   "./icons/logo-graphite-192.png",
   "./icons/logo-graphite-512.png",
@@ -28,7 +32,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keep = new Set([VERSION, SHARE_CACHE, FONT_CACHE]);
+    const keep = new Set([VERSION, SHARE_CACHE]); // l'ancien cache des polices Google est supprimé
     // Le cache est partagé par tous les sites de <compte>.github.io : on ne touche qu'aux nôtres.
     for (const k of await caches.keys()) if (k.startsWith("allencrypt-") && !keep.has(k)) await caches.delete(k);
     await self.clients.claim();
@@ -38,6 +42,10 @@ self.addEventListener("activate", (event) => {
 const scopeUrl = new URL(self.registration.scope);
 
 async function handleShare(request) {
+  // Un partage vient du système (Sec-Fetch-Site: none) ou de l'application elle-même ;
+  // un autre site ne peut pas glisser de fichiers ou de texte dans AllEncrypt.
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site && site !== "none" && site !== "same-origin") return Response.redirect(new URL("./", scopeUrl).href, 303);
   try {
     const form = await request.formData();
     const files = form.getAll("file").filter((f) => f && typeof f === "object" && "size" in f && (f.size > 0 || f.name));
@@ -110,8 +118,5 @@ self.addEventListener("fetch", (event) => {
       event.respondWith(staleWhileRevalidate(req, VERSION));
     }
     return;
-  }
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-    event.respondWith(staleWhileRevalidate(req, FONT_CACHE));
   }
 });

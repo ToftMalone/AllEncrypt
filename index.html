@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Chiffre et déchiffre fichiers et messages directement dans ton navigateur. Rien ne quitte ton appareil.">
 <meta name="color-scheme" content="light dark">
@@ -17,9 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-graphite.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/logo-graphite-apple-touch.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="fonts/fonts.css?v=9" rel="stylesheet">
 <style>
 :root{
   /* Palette graphite, sobre ; vert réservé aux succès */
@@ -121,6 +119,8 @@ body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--on);fon
 .tier{display:flex;align-items:center;gap:14px;background:var(--s3);border-radius:16px;padding:12px 14px;transition:background-color .4s}
 .tier-e{flex:none;width:44px;height:44px;border-radius:14px;background:var(--s1);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1}
 .swap{display:inline-block}
+html.framed body>:not(.framed-msg){display:none!important}
+.framed-msg{margin:auto;font-size:18px;color:inherit}
 .hbtn{height:48px;padding:0 16px 0 12px;border-radius:24px;gap:8px}
 @media (max-width:640px){
   .hbtn{width:48px;padding:0;justify-content:center}
@@ -483,11 +483,21 @@ dialog code{font-family:var(--mono);font-size:12px}
   </div>
 </dialog>
 
-<script src="vendor/libsodium-sumo.js"></script>
-<script src="vendor/libsodium-wrappers-sumo.js"></script>
-<script src="i18n.js"></script>
+<script src="vendor/libsodium-sumo.js?v=9"></script>
+<script src="vendor/libsodium-wrappers-sumo.js?v=9"></script>
+<script src="i18n.js?v=9"></script>
 <script>
 "use strict";
+/* Anti-clickjacking : GitHub Pages ne permet pas d'envoyer frame-ancestors / X-Frame-Options.
+   Dans un cadre, l'application ne s'affiche pas : seul un lien pour l'ouvrir dans son propre onglet reste. */
+if (window.top !== window.self) {
+  document.documentElement.classList.add("framed");
+  const a = document.createElement("a");
+  a.href = location.href; a.target = "_top"; a.rel = "noopener"; a.textContent = "AllEncrypt ↗";
+  a.className = "framed-msg";
+  document.body.prepend(a);
+  throw new Error("AllEncrypt : affichage dans un cadre refusé");
+}
 /* =====================================================================
    AllEncrypt — format AE1
    ---------------------------------------------------------------------
@@ -579,7 +589,16 @@ const te = new TextEncoder();
 const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
 const w32 = (b, o, v) => { b[o] = v & 255; b[o + 1] = (v >>> 8) & 255; b[o + 2] = (v >>> 16) & 255; b[o + 3] = (v >>> 24) & 255; };
 const tick = () => new Promise((r) => setTimeout(r, 0));
-const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+// Rend la main au navigateur. En arrière-plan, requestAnimationFrame est suspendu et setTimeout bridé :
+// on passe alors par un MessageChannel pour que le chiffrement continue.
+const yieldTask = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+const frame = () => document.hidden ? yieldTask() : new Promise((r) => {
+  let done = false;
+  const fin = () => { if (!done) { done = true; document.removeEventListener("visibilitychange", onVis); r(); } };
+  const onVis = () => { if (document.hidden) yieldTask().then(fin); };
+  document.addEventListener("visibilitychange", onVis);
+  requestAnimationFrame(() => setTimeout(fin, 0));
+});
 function concat(arrs) {
   let n = 0; for (const a of arrs) n += a.length;
   const out = new Uint8Array(n); let o = 0;
@@ -618,12 +637,13 @@ function parseHeader(b) {
   if (b[0] !== MAGIC[0] || b[1] !== MAGIC[1] || b[2] !== MAGIC[2] || b[3] < 1 || b[3] > VERSION) return null;
   const mode = b[4], passes = b[5], chunk = u32(b, 6);
   if (mode < MODE_PW || mode > MODE_UH || passes < 1 || passes > MAX_PASSES) return null;
-  if (chunk < 1024 || chunk > 16 * 1024 * 1024) return null;
+  if (chunk !== CHUNK) return null; // seule taille jamais écrite : refuse les en-têtes piégés (lectures géantes)
   let o = 10, ops = 0, memKib = 0, prfSalt = null, credId = null;
   if (mode === MODE_PW) {
     if (b.length < 18) return null;
     ops = u32(b, 10); memKib = u32(b, 14); o = 18;
-    if (ops < 1 || ops > 10 || memKib < 8192 || memKib > 1048576) return null;
+    // Seuls paramètres jamais écrits par AllEncrypt : un en-tête piégé ne peut pas imposer un Argon2id démesuré.
+    if (ops !== ARGON_OPS || memKib !== ARGON_MEM_KIB) return null;
   } else if (mode === MODE_PASSKEY || mode === MODE_UH) {
     if (b.length < 10 + PRF_SALT + 2) return null;
     prfSalt = b.slice(10, 10 + PRF_SALT);
@@ -672,7 +692,7 @@ const NEED_PRF = "Ce contenu a été chiffré avec le secret PRF d'une passkey, 
 const NEED_UH = "Cette passkey ne correspond pas : choisis la passkey AllEncrypt utilisée pour chiffrer ce contenu.";
 // Demande un secret à une passkey. credId = null → l'utilisateur choisit.
 // want : "any" (PRF de préférence, sinon identifiant utilisateur), "prf" ou "uh".
-async function passkeyGet(credId, prfSalt, want) {
+async function passkeyGet(credId, prfSalt, want, retry) {
   let a;
   try {
     const pk = {
@@ -691,7 +711,15 @@ async function passkeyGet(credId, prfSalt, want) {
   if (first && want !== "uh") return { credId: id, kind: "prf", key: new Uint8Array(first) };
   const uh = a.response && a.response.userHandle ? new Uint8Array(a.response.userHandle) : null;
   if (want === "prf") throw new UserError(T(NEED_PRF));
+  // AllEncrypt crée des identifiants de UH_LEN octets (16 dans une toute première version) : on accepte 16 à 64.
   if (uh && uh.length >= UH_MIN && uh.length <= 64) return { credId: id, kind: "uh", key: uh };
+  // Certains clients ne renvoient pas userHandle quand la passkey est désignée (allowCredentials) :
+  // on redemande sans la désigner, et on vérifie que c'est bien la même.
+  if (!uh && want === "uh" && credId && !retry) {
+    const r = await passkeyGet(null, prfSalt, "uh", true);
+    if (sameBytes(r.credId, credId)) return r;
+    r.key.fill(0);
+  }
   throw new UserError(want === "uh" ? T(NEED_UH) : T(NO_SECRET));
 }
 
@@ -880,9 +908,13 @@ async function encryptBody(enc, size, read, emit, onData) {
   const TAG_MSG = S.crypto_secretstream_xchacha20poly1305_TAG_MESSAGE, TAG_FIN = S.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
   const total = Math.max(1, Math.ceil(size / enc.chunk));
   let idx = 0, off = 0;
+  // Lecture anticipée : le lot suivant se lit pendant que le lot courant se chiffre.
+  const fetchAt = (o) => { if (o >= size) return null; const p = read(o, Math.min(size - o, enc.chunk * BATCH)); p.catch(() => {}); return p; };
+  let next = fetchAt(0);
   while (idx < total) {
     const want = Math.min(size - off, enc.chunk * BATCH);
-    const buf = want > 0 ? await read(off, want) : new Uint8Array(0);
+    const buf = want > 0 ? await next : new Uint8Array(0);
+    next = fetchAt(off + want);
     if (buf.length !== want) throw new Error(T("Lecture du fichier incomplète."));
     let pieces = [], p = 0;
     do { pieces.push(buf.subarray(p, Math.min(p + enc.chunk, buf.length))); p += enc.chunk; } while (p < buf.length);
@@ -911,9 +943,12 @@ async function decryptBody(dec, start, size, read, emit, onData) {
        : T("Mot de passe incorrect, ou contenu modifié."))
     : T("Le contenu a été modifié ou endommagé : déchiffrement interrompu."));
   let idx = 0, off = start;
+  const fetchAt = (o) => { if (o >= size) return null; const p = read(o, Math.min(size - o, cchunk * BATCH)); p.catch(() => {}); return p; };
+  let next = fetchAt(start);
   while (idx < total) {
     const want = Math.min(size - off, cchunk * BATCH);
-    const buf = await read(off, want);
+    const buf = await next;
+    next = fetchAt(off + want);
     if (buf.length !== want) throw new Error(T("Lecture du fichier incomplète."));
     let pieces = [];
     for (let p = 0; p < buf.length; p += cchunk) pieces.push(buf.subarray(p, Math.min(p + cchunk, buf.length)));
@@ -948,6 +983,47 @@ async function decryptBody(dec, start, size, read, emit, onData) {
   }
 }
 
+/* Mise à niveau en flux : decryptBody alimente une file, encryptBody y lit au fur et à mesure.
+   La taille du clair se déduit du chiffré (chaque bloc porte le même surcoût). */
+async function pipeUpgrade(dec, enc, j, emit, onData) {
+  const over = overheadOf(dec.layers), bodyLen = j.size - j.start;
+  const blocks = Math.ceil(bodyLen / (dec.chunk + over));
+  const plainSize = bodyLen - blocks * over;
+  if (blocks < 1 || plainSize < 0) throw new UserError(T("Contenu tronqué ou endommagé."));
+  const MAX_Q = 16 * 1024 * 1024;
+  let q = [], qBytes = 0, decDone = false, decErr = null, stop = false, wake = null, space = null;
+  const ping = () => { if (wake) { const w = wake; wake = null; w(); } };
+  const free = () => { if (space) { const f = space; space = null; f(); } };
+  const decP = decryptBody(dec, j.start, j.size, j.read, (x) => { q.push(x); qBytes += x.length; ping(); }, async (n) => {
+    await onData(n);
+    while (qBytes > MAX_Q && !stop) await new Promise((r) => (space = r));
+    if (stop) throw new Error("stop");
+  }).then(() => { decDone = true; ping(); }, (e) => { decErr = e; decDone = true; ping(); });
+  const pread = async (o, n) => {
+    while (qBytes < n && !decDone) await new Promise((r) => (wake = r));
+    if (decErr) throw decErr;
+    if (qBytes < n) throw new UserError(T("Contenu tronqué ou endommagé."));
+    const out = new Uint8Array(n);
+    let p = 0;
+    while (p < n) {
+      const h = q[0], take = Math.min(h.length, n - p);
+      out.set(h.subarray(0, take), p); p += take;
+      if (take === h.length) { q.shift(); h.fill(0); } else q[0] = h.subarray(take);
+    }
+    qBytes -= n; free();
+    return out;
+  };
+  try {
+    await encryptBody(enc, plainSize, pread, emit, async () => {});
+    await decP;
+    if (decErr) throw decErr;
+  } finally {
+    stop = true; free(); ping();
+    for (const h of q) h.fill(0);
+    q = [];
+  }
+}
+
 /* Collecteur de sortie : regroupe les morceaux en Blobs pour limiter la mémoire JS. */
 function makeSink() {
   let parts = [], partBytes = 0;
@@ -959,11 +1035,45 @@ function makeSink() {
   };
 }
 
+/* Nom de fichier sûr : pas de chemin, de caractères de contrôle ou d'inversion de sens d'écriture
+   (« facture‮fdp.exe »), ni de nom réservé par Windows. */
+function safeName(name) {
+  let n = String(name || "").replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069\\/:*?"<>|]/g, "_").replace(/[. ]+$/, "").trim();
+  if (!n || n === "." || n === "..") n = "fichier";
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n)) n = "_" + n;
+  if (n.length > 200) {
+    // Raccourcit le nom en gardant les extensions (« .pdf.enc ») pour que le fichier reste reconnu.
+    const m = n.match(/((?:\.[^.\s]{1,12}){1,2})$/), ext = m ? m[1] : "";
+    n = n.slice(0, 200 - ext.length) + ext;
+  }
+  return n;
+}
+
 /* ---------- archive .zip (sans compression : un contenu chiffré ne se compresse pas) ---------- */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+// Découpage par 8 octets (« slicing-by-8 »), en entiers 32 bits signés pour rester dans les entiers rapides du moteur JS.
+const CRC_8 = (() => {
+  const t = new Int32Array(8 * 256);
+  for (let n = 0; n < 256; n++) t[n] = CRC_T[n] | 0;
+  for (let k = 1; k < 8; k++) for (let n = 0; n < 256; n++) { const p = t[(k - 1) * 256 + n]; t[k * 256 + n] = t[p & 255] ^ (p >>> 8); }
+  return t;
+})();
+const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 function crc32(crc, d) {
-  let c = ~crc;
-  for (let i = 0; i < d.length; i++) c = CRC_T[(c ^ d[i]) & 255] ^ (c >>> 8);
+  const T8 = CRC_8, n = d.length;
+  let c = ~crc | 0, i = 0;
+  if (LITTLE_ENDIAN) {
+    // Lit les données par mots de 32 bits alignés : environ 3× plus rapide qu'octet par octet.
+    while (i < n && ((d.byteOffset + i) & 3)) { c = T8[(c ^ d[i]) & 255] ^ (c >>> 8); i++; }
+    const pairs = (n - i) >>> 3, w = pairs ? new Int32Array(d.buffer, d.byteOffset + i, pairs * 2) : [];
+    for (let k = 0; k < w.length; k += 2) {
+      const a = c ^ w[k], b = w[k + 1];
+      c = T8[1792 + (a & 255)] ^ T8[1536 + ((a >>> 8) & 255)] ^ T8[1280 + ((a >>> 16) & 255)] ^ T8[1024 + (a >>> 24)]
+        ^ T8[768 + (b & 255)] ^ T8[512 + ((b >>> 8) & 255)] ^ T8[256 + ((b >>> 16) & 255)] ^ T8[b >>> 24];
+    }
+    i += pairs * 8;
+  }
+  for (; i < n; i++) c = T8[(c ^ d[i]) & 255] ^ (c >>> 8);
   return ~c >>> 0;
 }
 function makeZip() {
@@ -976,7 +1086,7 @@ function makeZip() {
   const BIG = 0xFFFFFFFF;
   // Nom unique dans l'archive ; suffix (.enc) est ajouté après le numéro : « a (2).txt.enc ».
   function unique(name, suffix) {
-    name = name.replace(/[\\/]/g, "_") || "fichier";
+    name = safeName(name);
     let n = name + suffix, i = 2;
     const dot = name.lastIndexOf("."), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
     while (used.has(n.toLowerCase())) n = base + " (" + i++ + ")" + ext + suffix;
@@ -1055,10 +1165,11 @@ function randomString(n, set) {
   for (let i = 0; i < n; i++) s += set[sodium.randombytes_uniform(set.length)];
   return s;
 }
-const looksEncText = (t) => /^AE1:[A-Za-z0-9_-]{16,}$/.test(t.replace(/\s+/g, ""));
+const AE_TEXT = /^AE1:[A-Za-z0-9_-]{16,}$/;
+const looksEncText = (t) => AE_TEXT.test(t.replace(/\s+/g, ""));
 function sniffText(t) {
   const s = t.replace(/\s+/g, "");
-  if (!looksEncText(s)) return null;
+  if (!AE_TEXT.test(s)) return null;
   let L = Math.min(s.length - 4, Math.ceil(maxHeaderLen * 4 / 3) + 4);
   if (L % 4 === 1) L--;
   return parseHeader(b64uDecode(s.slice(4, 4 + L)));
@@ -1619,7 +1730,9 @@ function render() {
           ? (isText ? T("Envoie le message chiffré où tu veux, et le mot de passe par un autre canal.") : T("Partage le mot de passe par un autre canal que le fichier."))
           : (isText ? T("Seul le détenteur de la clé privée pourra lire ce message.") : T("Seul le détenteur de la clé privée pourra ouvrir ce fichier.")))
       : "";
-    const tip2 = st.outUp ? T("Rien ne change pour déchiffrer : même mot de passe ou même passkey. Une fois la nouvelle version vérifiée, tu peux supprimer l'ancienne.") : tip;
+    const tip2 = st.outUp ? T("Rien ne change pour déchiffrer : même mot de passe ou même passkey. Une fois la nouvelle version vérifiée, tu peux supprimer l'ancienne.")
+      : st.outV1 ? T("Ce fichier utilise l'ancien format (v1) : ses passes n'ajoutent rien contre la force brute. Passe-le dans « Mise à niveau des fichiers » pour profiter des clés en chaîne et de la cascade.")
+      : tip;
     $("tip").hidden = !tip2; $("tip").textContent = tip2;
     $("download").hidden = isText; $("copy").hidden = !isText;
   }
@@ -1699,6 +1812,7 @@ function renderFileList(multi) {
   });
 }
 function setText(v) {
+  clearPkSecrets();
   st.text = v; st.textInfo = sniffText(v); st.textBad = !st.textInfo && looksEncText(v);
   st.textOld = isOldMode(st.textInfo);
   if (st.textOld) { st.textInfo = null; st.textBad = true; }
@@ -1789,7 +1903,7 @@ async function run() {
       + (up ? new Set(jobs.map(upKey)).size : 0);
     const usesArgon = method === "pw";
     const kdfW = usesArgon ? passes * 0.35 * derivs : 0.02;
-    const dataTotal = Math.max(1, jobs.reduce((n, j) => n + j.size - j.start, 0) * (up ? 2 : 1));
+    const dataTotal = Math.max(1, jobs.reduce((n, j) => n + j.size - j.start, 0));
     const dataW = Math.max(0.05, (dataTotal * passes) / 250e6);
     const totalW = kdfW + dataW;
     let lastUi = 0, kdfDone = 0, dataBase = 0, cur = 0;
@@ -1829,10 +1943,6 @@ async function run() {
             // v1 → v2 : déchiffre vers un Blob local, puis rechiffre avec le même secret et le même nombre de passes.
             const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
             const d = await makeDecryptor(j.info, keys);
-            const tmp = makeSink();
-            await decryptBody(d, j.start, j.size, j.read, (x) => tmp.emit(x), onData);
-            dataBase += j.size - j.start;
-            const plain = tmp.blob();
             let ksu = upSets.get(upKey(j));
             if (!ksu) {
               const sec = method === "pw" ? secret : { kind: j.info.mode === MODE_UH ? "uh" : "prf", key: secretOf(j.info).key, prfSalt: j.info.prfSalt, credId: j.info.credId };
@@ -1841,8 +1951,8 @@ async function run() {
             }
             const e = await makeEncryptor(ksu);
             emit(e.header);
-            await encryptBody(e, plain.size, async (o, n) => new Uint8Array(await plain.slice(o, o + n).arrayBuffer()), emit, onData);
-            dataBase -= j.size - j.start; dataBase += plain.size;
+            // Déchiffrement et rechiffrement en flux : le clair ne passe que par une petite file en mémoire.
+            await pipeUpgrade(d, e, j, emit, onData);
           } else {
             const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
             const d = await makeDecryptor(j.info, keys);
@@ -1856,7 +1966,7 @@ async function run() {
         const outName = enc ? j.name : up ? j.name.replace(ENC_RE, "") : (j.name.replace(ENC_RE, "") || T("fichier"));
         const sfx = enc || up ? ".enc" : "";
         if (multi) zip.add(outName, sink.blob(), crc, sfx);
-        else out = { blob: sink.blob(), name: outName + sfx };
+        else out = { blob: sink.blob(), name: safeName(outName + sfx) };
       }
     } finally {
       wipeKeys(ks);
@@ -1865,6 +1975,8 @@ async function run() {
     }
     setProgress(1, passes === 1 ? T("Passe 1 sur 1") : T("{n} passes sur {n}", { n: passes }));
 
+    if (method === "passkey" && !enc) clearPkSecrets();
+    st.outV1 = !enc && !up && !isText && jobs.some((j) => j.info.version === 1 && j.info.mode === MODE_PW && j.info.passes > 1);
     st.enc = enc; st.usedPasses = passes; st.usedMethod = method; st.outCount = jobs.length; st.outUp = up;
     st.usedPassesMixed = !enc && new Set(jobs.map((j) => j.info.passes)).size > 1;
     if (method === "passkey") { if (enc) clearPasskey(); else if (secret && secret.key) secret.key.fill(0); }
@@ -1888,7 +2000,7 @@ async function run() {
     if (!(e instanceof UserError)) console.error(e);
     st.step = 2;
     st.err = e instanceof UserError ? e.message : T("Erreur inattendue : {m}", { m: e && e.message ? e.message : e });
-    if (method === "passkey" && !enc && secret && secret.key) secret.key.fill(0);
+    if (method === "passkey" && !enc) clearPkSecrets(); // validations réussies : l'échec vient du contenu
   } finally {
     busy = false;
     render();
@@ -1922,8 +2034,9 @@ function restart() {
   Object.assign(st, {
     step: 1, file: null, files: [], fileInfo: null, fileBad: false, fileMixed: false, fileDiff: false, fileNew: false, outCount: 1, outUp: false, text: "", textInfo: null,
     pw: "", show: false, passes: 1, prog: 0, err: "", textBad: false, fileOld: false, textOld: false,
-    out: null, outName: "", outText: "", method: "pw",
+    out: null, outName: "", outText: "", method: "pw", outV1: false,
   });
+  $("outText").textContent = ""; $("outName").textContent = ""; $("inputName").textContent = "";
   $("fileInput").value = ""; $("fileInputAdd").value = ""; $("msg").value = ""; $("pw").value = ""; $("passes").value = "1";
   render();
 }
@@ -1954,11 +2067,11 @@ $("howClose").onclick = closeHow;
 how.addEventListener("cancel", (e) => { e.preventDefault(); closeHow(); });
 how.addEventListener("click", (e) => { if (e.target === how) closeHow(); });
 
-$("tabFile").onclick = () => { st.kind = "file"; render(); };
-$("tabText").onclick = () => { st.kind = "text"; render(); };
+$("tabFile").onclick = () => { st.kind = "file"; clearPkSecrets(); render(); };
+$("tabText").onclick = () => { st.kind = "text"; clearPkSecrets(); render(); };
 $("tabFile").parentElement.addEventListener("keydown", (e) => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-  st.kind = st.kind === "file" ? "text" : "file"; render();
+  st.kind = st.kind === "file" ? "text" : "file"; clearPkSecrets(); render();
   (st.kind === "text" ? $("tabText") : $("tabFile")).focus();
 });
 

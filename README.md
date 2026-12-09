@@ -32,11 +32,26 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
 - **Application installable (PWA)** : fonctionne hors ligne, bouton « Installer », et apparaît dans le menu
   « Partager » d'Android pour chiffrer/déchiffrer un fichier ou un texte reçu.
 - Thème clair/sombre automatique, animations fluides (respecte « réduire les animations »).
+- **Aucune ressource externe** : polices Roboto Flex et Roboto Mono hébergées dans `fonts/` (licence SIL OFL 1.1),
+  la page n'ouvre aucune connexion vers un autre site.
+
+## Sécurité
+
+- En‑têtes stricts : seuls les paramètres réellement écrits par AllEncrypt sont acceptés (Argon2id 3 itérations / 64 Mio,
+  blocs de 64 Kio), un fichier piégé ne peut pas imposer un calcul ou une lecture démesurés.
+- Anti‑clickjacking : dans un cadre (`iframe`), l'application ne s'affiche pas (GitHub Pages ne permet pas d'envoyer
+  `frame-ancestors`).
+- Le partage Android n'accepte que les envois du système ou de l'application (`Sec-Fetch-Site`).
+- Noms de fichiers nettoyés dans les `.zip` et les téléchargements (chemins, caractères de contrôle, inversion de sens).
+- Les secrets de passkey et les textes déchiffrés sont effacés dès qu'ils ne servent plus.
+- Les passkeys sont liées au domaine `toftmalone.github.io`, partagé par toutes les pages GitHub Pages de ce compte :
+  n'y publie pas d'autre site, ou utilise un domaine dédié (attention : changer de domaine rend les fichiers
+  chiffrés par passkey indéchiffrables sur la nouvelle adresse).
 
 ## Hébergement sur GitHub Pages
 
 Settings → Pages → *Deploy from a branch* → choisir la branche et le dossier `/ (root)`.
-Le site est statique : `index.html`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `icons/` + `vendor/` (libsodium 0.8.4, licence ISC dans `vendor/LICENSE-libsodium.txt`).
+Le site est statique : `index.html`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/` + `vendor/` (libsodium 0.8.4, licence ISC dans `vendor/LICENSE-libsodium.txt`).
 
 ## Format AE1
 
