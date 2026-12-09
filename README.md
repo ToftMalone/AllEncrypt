@@ -12,6 +12,10 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
 - **Mot de passe** : Argon2id (64 Mio, 3 itérations), un sel distinct par passe, **clés en chaîne** : chaque clé
   dépend de la précédente, donc chaque essai d'un attaquant coûte *n* Argon2id d'affilée (×64 ≈ +6 bits à 64 passes).
   La force estimée est affichée en bits, avec un emoji et un verdict.
+- **Fichier‑clé** (facultatif) : un second secret, en plus du mot de passe ou de la passkey. Importe n'importe quel
+  fichier gardé secret (au moins 32 octets, jamais publié en ligne), ou génère un fichier `.aekey` (256 bits aléatoires).
+  Il faudra les deux pour déchiffrer : un mot de passe volé ou deviné ne suffit plus. Sans le fichier‑clé intact,
+  le contenu est irrécupérable : garde‑le en lieu sûr, avec une copie.
 - **Mise à niveau des fichiers** (`#upgrade`) : transforme des fichiers v1 en v2, avec le même secret et le même
   nombre de passes. Les fichiers v1 restent de toute façon déchiffrables.
 - **Uniquement de la cryptographie symétrique 256 bits** (XChaCha20‑Poly1305, AES‑256‑GCM, Argon2id, BLAKE2b) : pas de
@@ -63,7 +67,7 @@ Le site est statique : `index.html`, `core.js`, `worker.js`, `i18n.js`, `sw.js`,
 |---|---|
 | 0–2 | `AE1` |
 | 3 | version : 2 (actuelle) ou 1 (toujours déchiffrée) |
-| 4 | mode : 1 = mot de passe, 3 = passkey (PRF), 5 = passkey (secret `user.id`) ; 2 et 4 = clé publique (retirés) |
+| 4 | mode : 1 = mot de passe, 3 = passkey (PRF), 5 = passkey (secret `user.id`) ; 2 et 4 = clé publique (retirés) ; bit `0x10` = fichier‑clé (v2) |
 | 5 | nombre de passes (1–64) |
 | 6–9 | taille de bloc (u32 LE, 65536) |
 | mode 1 | opslimit (u32), memlimit en Kio (u32), puis 16 o de sel par passe |
@@ -86,3 +90,8 @@ Corps : chaque bloc traverse les couches 1 → n (+17 o par couche), données as
 - 1re, 3e, 5e… couche : XChaCha20‑Poly1305 `secretstream` ; 2e, 4e… couche : AES‑256‑GCM avec
   sous‑clé = BLAKE2b‑256(clé = clé de couche, graine de 24 o), nonce = n° de bloc (7 o LE) ‖ 0⁴ ‖ drapeau « dernier bloc »,
   +16 o par bloc. Mêmes données associées.
+- Fichier‑clé (bit `0x10` de l'octet de mode, authentifié avec l'en‑tête) : empreinte *f* du fichier‑clé, puis
+  clé de couche finale = BLAKE2b‑256(clé = clé de couche, `AllEncrypt-AE2-keyfile` ‖ *f*).
+  - Fichier `.aekey` généré (≤ 4 Kio, contient `AEK1:` + 43 caractères base64url) : *f* = BLAKE2b‑256(clé =
+    `AllEncrypt-keyfile-AEK1`, les 32 octets décodés). Seule cette ligne compte : le reste du fichier peut changer.
+  - Tout autre fichier (≥ 32 octets) : *f* = BLAKE2b‑256(clé = `AllEncrypt-keyfile-raw-v1`, contenu exact).

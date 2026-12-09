@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-graphite.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/logo-graphite-apple-touch.png">
-<link href="fonts/fonts.css?v=10" rel="stylesheet">
+<link href="fonts/fonts.css?v=11" rel="stylesheet">
 <style>
 :root{
   /* Palette graphite, sobre ; vert réservé aux succès */
@@ -59,6 +59,8 @@ body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--on);fon
 .btn:focus-visible::before{opacity:.12}
 .btn:active:not(:disabled){transform:scale(.975)}
 .btn:disabled{opacity:.38;cursor:default}
+label.btn.busy{opacity:.38;cursor:default;pointer-events:none}
+#kfChip:disabled[aria-pressed="true"]{opacity:1}
 .btn:focus-visible{outline:2px solid var(--on);outline-offset:2px}
 .ripple{position:absolute;border-radius:50%;background:currentColor;pointer-events:none;z-index:-1}
 .ghost{background:transparent;color:var(--on)}
@@ -372,6 +374,43 @@ dialog code{font-family:var(--mono);font-size:12px}
           <span id="pkHelp" class="small"></span>
         </div>
 
+        <div id="kfPane" style="display:flex;flex-direction:column;gap:12px">
+          <button id="kfChip" class="btn chip" aria-pressed="false" aria-controls="kfBody" style="align-self:flex-start">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="10" cy="14" r="2"/><path d="M11.4 15.4L15 19M13.5 17.5l1-1"/></svg>
+            <span id="kfChipLabel">Ajouter un fichier-clé</span>
+          </button>
+          <div id="kfBody" hidden style="display:flex;flex-direction:column;gap:12px">
+            <span id="kfIntro" class="small" style="font-size:14px;line-height:20px"></span>
+            <div id="kfChoose" style="display:flex;gap:8px;flex-wrap:wrap">
+              <label id="kfPick" class="btn tonal" style="cursor:pointer;padding:0 16px 0 12px">
+                <input id="kfInput" class="sr" type="file">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+                <span>Importer un fichier-clé</span>
+              </label>
+              <button id="kfGen" class="btn outlined">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
+                Générer un fichier-clé
+              </button>
+            </div>
+            <div id="kfReady" hidden style="display:flex;align-items:center;gap:12px;background:var(--s3);border-radius:16px;padding:12px 8px 12px 16px">
+              <span style="flex:none;width:40px;height:40px;border-radius:12px;background:var(--okc);color:var(--ok);display:flex;align-items:center;justify-content:center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="10" cy="14" r="2"/><path d="M11.4 15.4L15 19M13.5 17.5l1-1"/></svg>
+              </span>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                <span id="kfName" style="font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+                <span id="kfSub" style="font-size:13px;color:var(--onv)"></span>
+              </div>
+              <button id="kfSave" class="btn ghost icon-btn" hidden aria-label="Télécharger à nouveau le fichier-clé">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+              </button>
+              <button id="kfClear" class="btn ghost icon-btn" aria-label="Retirer le fichier-clé">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+            <span id="kfHelp" class="small"></span>
+          </div>
+        </div>
+
         <div id="passesPane" data-flip style="display:flex;flex-direction:column;gap:12px;padding-top:4px">
           <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
             <label for="passes" style="display:flex;flex-direction:column;gap:2px">
@@ -391,7 +430,7 @@ dialog code{font-family:var(--mono);font-size:12px}
             <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
               <span id="tierName" style="font-size:15px;font-weight:500"></span>
               <span id="tierDesc" class="small" style="font-size:13px;line-height:18px"></span>
-              <span id="tierGain" class="small" style="font-size:12px;line-height:17px;margin-top:4px;display:flex;flex-direction:column;gap:1px"><span id="tierKey"></span><span id="tierAlg"></span></span>
+              <span id="tierGain" class="small" style="font-size:12px;line-height:17px;margin-top:4px;display:flex;flex-direction:column;gap:1px"><span id="tierKey"></span><span id="tierAlg"></span><span id="tierKf" hidden></span></span>
             </div>
           </div>
         </div>
@@ -452,6 +491,10 @@ dialog code{font-family:var(--mono);font-size:12px}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
             Télécharger
           </button>
+          <button id="kfDone" class="btn outlined" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+            <span>Télécharger à nouveau le fichier-clé</span>
+          </button>
           <button id="copy" class="btn filled">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
             Copier
@@ -476,6 +519,7 @@ dialog code{font-family:var(--mono);font-size:12px}
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span data-i18n-html><b>Par couches.</b> Chaque passe chiffre les données avec sa propre clé, en alternant XChaCha20-Poly1305 et AES-256-GCM : si l'un des deux algorithmes était cassé un jour, l'autre protégerait encore tes données. Les données sont traitées par blocs de 64 Ko, chacun authentifié : la moindre modification est détectée.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01"/></svg></span><span data-i18n-html><b>Mot de passe.</b> Les clés sont dérivées du mot de passe avec Argon2id (64 Mo de mémoire, sel distinct) et en chaîne : chaque clé dépend de la précédente. Avec 64 passes, chaque essai d'un attaquant lui coûte 64 calculs Argon2id d'affilée.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V8a5 5 0 0 1 9.6-2"/><path d="M17 11v1.5c0 3.5-2 6.5-5 8"/><path d="M12 11v2c0 2-1 4-3 5.5"/></svg></span><span data-i18n-html><b>Passkey.</b> Ta passkey fournit le secret de chiffrement après ta validation (empreinte, visage, code ou mot de passe maître). Si ton gestionnaire gère l'extension WebAuthn PRF, le secret est calculé par la passkey elle-même ; sinon (Bitwarden, par exemple), c'est un secret aléatoire de 256 bits enregistré dans la passkey à sa création, protégé par ton coffre. Il faut la même passkey pour déchiffrer, sur ce même site : une passkey est liée au domaine <code id="howHost"></code>.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="10" cy="14" r="2"/><path d="M11.4 15.4L15 19M13.5 17.5l1-1"/></svg></span><span data-i18n-html><b>Fichier-clé (facultatif).</b> Un second secret, en plus du mot de passe ou de la passkey : un fichier que tu importes (n'importe lequel, gardé secret) ou que le site génère (256 bits aléatoires). Il faudra les deux pour déchiffrer : un mot de passe volé ou deviné ne suffit plus. Sans le fichier-clé, intact, le contenu est irrécupérable.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span><span data-i18n-html><b>Détection automatique.</b> Un fichier <code>.enc</code> ou un message commençant par <code>AE1:</code> est déchiffré ; tout le reste est chiffré. Le nombre de passes est inscrit dans l'en-tête, et les fichiers chiffrés avec une version précédente s'ouvrent toujours. Plusieurs fichiers à la fois : une seule clé pour tous, et le résultat dans un .zip.</span></li>
   </ul>
   <div style="display:flex;justify-content:flex-end;margin-top:20px">
@@ -483,10 +527,10 @@ dialog code{font-family:var(--mono);font-size:12px}
   </div>
 </dialog>
 
-<script src="vendor/libsodium-sumo.js?v=10"></script>
-<script src="vendor/libsodium-wrappers-sumo.js?v=10"></script>
-<script src="core.js?v=10"></script>
-<script src="i18n.js?v=10"></script>
+<script src="vendor/libsodium-sumo.js?v=11"></script>
+<script src="vendor/libsodium-wrappers-sumo.js?v=11"></script>
+<script src="core.js?v=11"></script>
+<script src="i18n.js?v=11"></script>
 <script>
 "use strict";
 /* Anti-clickjacking : GitHub Pages ne permet pas d'envoyer frame-ancestors / X-Frame-Options.
@@ -550,6 +594,9 @@ const UH_MIN = 16, UH_LEN = 32; // longueur du secret stocké comme identifiant 
 const CHUNK = 65536, SALT = 16; // SSH, ABYTES, AES_TAG, algOf… : core.js
 const ARGON_OPS = 3, ARGON_MEM_KIB = 65536;
 const MAX_PASSES = 64;
+// Fichier-clé (v2) : bit 0x10 de l'octet de mode. Les clés de couche sont mélangées à l'empreinte du fichier-clé.
+const KF_FLAG = 0x10, KF_MIN = 32, KF_SMALL = 4096;
+const KF_RAW_CTX = "AllEncrypt-keyfile-raw-v1", KF_AEK_CTX = "AllEncrypt-keyfile-AEK1", KF_MIX_CTX = "AllEncrypt-AE2-keyfile";
 const BATCH = 64; // blocs lus d'un coup (4 Mio)
 
 class UserError extends Error {}
@@ -633,7 +680,9 @@ function b64uDecode(str) {
 function parseHeader(b) {
   if (!b || b.length < 10) return null;
   if (b[0] !== MAGIC[0] || b[1] !== MAGIC[1] || b[2] !== MAGIC[2] || b[3] < 1 || b[3] > VERSION) return null;
-  const mode = b[4], passes = b[5], chunk = u32(b, 6);
+  const mode = b[4] & 0x0f, keyfile = (b[4] & KF_FLAG) !== 0, passes = b[5], chunk = u32(b, 6);
+  if (b[4] & ~(0x0f | KF_FLAG)) return null;
+  if (keyfile && (b[3] < 2 || mode === MODE_PK || mode === MODE_PQ)) return null; // fichier-clé : v2 uniquement
   if (mode < MODE_PW || mode > MODE_UH || passes < 1 || passes > MAX_PASSES) return null;
   if (chunk !== CHUNK) return null; // seule taille jamais écrite : refuse les en-têtes piégés (lectures géantes)
   let o = 10, ops = 0, memKib = 0, prfSalt = null, credId = null;
@@ -656,7 +705,7 @@ function parseHeader(b) {
   const params = [], ssh = [];
   for (let i = 0; i < passes; i++) { params.push(b.slice(o, o + pn)); o += pn; }
   for (let i = 0; i < passes; i++) { ssh.push(b.slice(o, o + SSH)); o += SSH; }
-  return { version: b[3], mode, passes, chunk, ops, memKib, prfSalt, credId, params, ssh, len, bytes: b.slice(0, len) };
+  return { version: b[3], mode, keyfile, passes, chunk, ops, memKib, prfSalt, credId, params, ssh, len, bytes: b.slice(0, len) };
 }
 const maxHeaderLen = Math.max(18 + MAX_PASSES * (32 + SSH), 44 + MAX_CRED_ID + MAX_PASSES * (SALT + SSH), 10 + MAX_PASSES * (XW_CT + SSH));
 
@@ -776,7 +825,7 @@ const credLabel = (id) => "ID " + b64uEncode(id).slice(0, 12) + "…";
 const WORKERS = typeof Worker === "function" && location.protocol !== "file:";
 const CORES = Math.max(2, Math.min(16, navigator.hardwareConcurrency || 2));
 const PIPE_MIN = 1 << 20; // en dessous, la chaîne coûte plus qu'elle ne rapporte
-const ASSET_V = "?v=10"; // même suffixe que les balises <script> et que sw.js
+const ASSET_V = "?v=11"; // même suffixe que les balises <script> et que sw.js
 const pool = { list: [], broken: !WORKERS, holds: 0, idle: null, sid: 0, cap: 8 };
 function spawnWorker() {
   const w = new Worker("worker.js" + ASSET_V);
@@ -845,7 +894,8 @@ async function argonIn(w, input, salt, ops, memKib) {
 // v1 : une dérivation indépendante par passe (en parallèle sur plusieurs workers).
 // v2 : chaîne Argon2id (mot de passe) puis séparation par couche et algorithme.
 // onKdf(i, n) est appelé après chaque dérivation.
-async function deriveKeys(version, mode, secret, params, prfSalt, ops, memKib, onKdf) {
+// kf : empreinte du fichier-clé (32 o) ou null ; mélangée à chaque clé de couche.
+async function deriveKeys(version, mode, secret, params, prfSalt, ops, memKib, onKdf, kf) {
   const n = params.length, keys = [];
   if (mode === MODE_PW) {
     const pw = te.encode(secret.normalize("NFC"));
@@ -891,7 +941,42 @@ async function deriveKeys(version, mode, secret, params, prfSalt, ops, memKib, o
       await onKdf(i + 1, n);
     }
   }
+  if (kf) for (let i = 0; i < n; i++) { const m = kfMix(keys[i], kf); sodium.memzero(keys[i]); keys[i] = m; }
   return keys;
+}
+/* ---------- fichier-clé ----------
+   Fichier généré par AllEncrypt : petit texte contenant « AEK1: » + 256 bits en base64url (seule cette ligne compte,
+   le reste peut être modifié). Tout autre fichier : empreinte BLAKE2b de son contenu exact, octet pour octet. */
+function kfMix(k, kf) {
+  const m = concat([te.encode(KF_MIX_CTX), kf]);
+  try { return sodium.crypto_generichash(32, m, k); } finally { m.fill(0); }
+}
+const aekKey = (raw) => sodium.crypto_generichash(32, raw, te.encode(KF_AEK_CTX));
+const AEK_RE = /(?:^|[^A-Za-z0-9_-])AEK1:([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/;
+async function keyfileMaterial(file) {
+  if (file.size < KF_MIN) throw new UserError(file.size ? T("Fichier-clé trop petit : choisis un fichier d'au moins 32 octets, ou génère-en un.") : T("Ce fichier-clé est vide."));
+  if (file.size <= KF_SMALL) {
+    const b = new Uint8Array(await file.arrayBuffer());
+    try {
+      for (const enc of ["utf-8", "utf-16le", "utf-16be"]) {
+        const m = AEK_RE.exec(new TextDecoder(enc).decode(b));
+        const raw = m && b64uDecode(m[1]);
+        if (raw && raw.length === 32) { try { return aekKey(raw); } finally { raw.fill(0); } }
+      }
+    } finally { b.fill(0); }
+  }
+  const S = sodium, h = S.crypto_generichash_init(te.encode(KF_RAW_CTX), 32), STEP = 4 << 20;
+  for (let o = 0; o < file.size; o += STEP) {
+    const part = new Uint8Array(await file.slice(o, Math.min(file.size, o + STEP)).arrayBuffer());
+    if (part.length !== Math.min(STEP, file.size - o)) throw new Error(T("Lecture du fichier incomplète."));
+    S.crypto_generichash_update(h, part); part.fill(0);
+    if (o + STEP < file.size) await frame();
+  }
+  return S.crypto_generichash_final(h, 32);
+}
+function keyfileText(raw) {
+  return T("Fichier-clé AllEncrypt") + "\n\nAEK1:" + b64uEncode(raw) + "\n\n"
+    + T("Garde ce fichier secret, avec une copie de secours : sans lui, les contenus chiffrés avec sont irrécupérables.") + "\n";
 }
 // Moteur des couches d'un contenu : { fields, depth, run(first, total, pieces) → Promise<pieces>, close() }.
 // fields = null : chiffrement (champs neufs tirés ici) ; sinon déchiffrement. size : octets à traiter.
@@ -931,7 +1016,7 @@ async function makeEngine(version, keys, fields, size, dir) {
 
 // Clés d'un nouveau chiffrement : sels tirés une fois, réutilisables pour plusieurs fichiers.
 // secret : mot de passe (pw) ou { kind, key, prfSalt, credId } (passkey).
-async function makeKeySet(method, secret, passes, onKdf) {
+async function makeKeySet(method, secret, passes, onKdf, kf) {
   const mode = method === "pw" ? MODE_PW : secret && secret.kind === "uh" ? MODE_UH : MODE_PASSKEY;
   const isPasskey = mode !== MODE_PW;
   if (isPasskey) {
@@ -941,9 +1026,10 @@ async function makeKeySet(method, secret, passes, onKdf) {
   if (passes > 1 && !SUBTLE) throw new UserError(T(AES_GONE));
   const params = [];
   for (let i = 0; i < passes; i++) params.push(sodium.randombytes_buf(SALT));
-  const keys = await deriveKeys(VERSION, mode, secret, params, isPasskey ? secret.prfSalt : null, ARGON_OPS, ARGON_MEM_KIB, onKdf);
+  if (kf && kf.length !== 32) throw new UserError(T("Fichier-clé invalide."));
+  const keys = await deriveKeys(VERSION, mode, secret, params, isPasskey ? secret.prfSalt : null, ARGON_OPS, ARGON_MEM_KIB, onKdf, kf || null);
   const head = new Uint8Array(mode === MODE_PW ? 18 : 44 + secret.credId.length);
-  head.set(MAGIC, 0); head[3] = VERSION; head[4] = mode; head[5] = passes; w32(head, 6, CHUNK);
+  head.set(MAGIC, 0); head[3] = VERSION; head[4] = mode | (kf ? KF_FLAG : 0); head[5] = passes; w32(head, 6, CHUNK);
   if (mode === MODE_PW) { w32(head, 10, ARGON_OPS); w32(head, 14, ARGON_MEM_KIB); }
   else {
     head.set(secret.prfSalt, 10);
@@ -962,7 +1048,8 @@ async function makeEncryptor(ks, size) {
 const wipeKeys = (ks) => { if (ks && ks.keys) for (const k of ks.keys) sodium.memzero(k); };
 
 // Clés de déchiffrement ; cache : Map facultative (plusieurs fichiers chiffrés ensemble = une seule dérivation).
-async function decryptKeys(info, method, secret, onKdf, cache) {
+// kf : empreinte du fichier-clé choisi (utilisée seulement si l'en-tête en demande un).
+async function decryptKeys(info, method, secret, onKdf, cache, kf) {
   if (info.mode === MODE_PASSKEY || info.mode === MODE_UH) {
     if (method !== "passkey") throw new UserError(T("Ce contenu a été chiffré avec une passkey."));
     if (!pkKeyOk(secret) || secret.kind !== (info.mode === MODE_UH ? "uh" : "prf")) throw new UserError(T("La passkey n'a pas fourni de secret."));
@@ -971,9 +1058,10 @@ async function decryptKeys(info, method, secret, onKdf, cache) {
   } else {
     throw new UserError(T(PUBKEY_GONE));
   }
+  if (info.keyfile && !kf) throw new UserError(T("Ce contenu est aussi protégé par un fichier-clé : importe-le pour le déchiffrer."));
   const id = cache && b64uEncode(info.bytes.subarray(0, info.len - info.passes * SSH));
   if (cache && cache.has(id)) return cache.get(id); // déjà dérivées pour un autre fichier : rien à recompter
-  const keys = await deriveKeys(info.version, info.mode, secret, info.params, info.prfSalt, info.ops, info.memKib, onKdf);
+  const keys = await deriveKeys(info.version, info.mode, secret, info.params, info.prfSalt, info.ops, info.memKib, onKdf, info.keyfile ? kf : null);
   if (cache) cache.set(id, keys);
   return keys;
 }
@@ -981,7 +1069,7 @@ async function decryptKeys(info, method, secret, onKdf, cache) {
 async function makeDecryptor(info, keys, size) {
   const eng = await makeEngine(info.version, keys, info.ssh, size, "dec");
   eng.ad = sodium.crypto_generichash(32, info.bytes);
-  return { eng, passes: info.passes, chunk: info.chunk, mode: info.mode, over: overheadFor(info.version, info.passes) };
+  return { eng, passes: info.passes, chunk: info.chunk, mode: info.mode, keyfile: info.keyfile, over: overheadFor(info.version, info.passes) };
 }
 
 /* ---------- flux ---------- */
@@ -1036,9 +1124,10 @@ async function decryptBody(dec, start, size, read, emit, onData) {
   const total = Math.ceil(bodyLen / cchunk);
   const mapErr = (e) => {
     if (e && e.aeCode === "trunc") return new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
+    const pk = dec.mode === MODE_PASSKEY || dec.mode === MODE_UH;
     if (e && e.aeCode === "auth") return new UserError(e.idx === 1
-      ? (dec.mode === MODE_PASSKEY || dec.mode === MODE_UH ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.")
-         : T("Mot de passe incorrect, ou contenu modifié."))
+      ? (dec.keyfile ? (pk ? T("Cette passkey ou ce fichier-clé ne correspond pas, ou le contenu a été modifié.") : T("Mot de passe ou fichier-clé incorrect, ou contenu modifié."))
+         : pk ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.") : T("Mot de passe incorrect, ou contenu modifié."))
       : T("Le contenu a été modifié ou endommagé : déchiffrement interrompu."));
     return coreError(e);
   };
@@ -1221,7 +1310,15 @@ const st = {
   pkSel: null, pkPending: null, pkBusy: false,
   pkSecrets: new Map(), // secrets de passkey déjà obtenus pour déchiffrer (par groupe), gardés si une validation échoue en route
   upgrade: false, fileNew: false, // upgrade : page « Mise à niveau des fichiers » (v1 → v2)
+  kfOn: false, kf: null, kfBusy: false, usedKf: "", // fichier-clé : { name, size, key (32 o), gen (Blob si généré ici) }
 };
+// Le contenu à déchiffrer demande-t-il un fichier-clé ? (fichiers : au moins un)
+function needKf() {
+  if (isEnc()) return false;
+  return st.kind === "text" ? !!(st.textInfo && st.textInfo.keyfile) : st.files.some((it) => it.info && it.info.keyfile);
+}
+const useKf = () => (isEnc() ? st.kfOn : needKf());
+function clearKf() { if (st.kf && st.kf.key) st.kf.key.fill(0); st.kf = null; }
 const HOST = location.hostname || T("ce site");
 const methodOf = (mode) => mode === MODE_PASSKEY || mode === MODE_UH ? "passkey" : "pw";
 const isOldMode = (info) => !!info && (info.mode === MODE_PK || info.mode === MODE_PQ);
@@ -1749,6 +1846,29 @@ function render() {
     : T("Le mot de passe utilisé lors du chiffrement.");
   $("genPw").hidden = !enc;
 
+  // fichier-clé
+  const kfNeed = needKf(), kfUse = useKf();
+  vis($("kfPane"), (enc && !up) || kfNeed);
+  $("kfChip").setAttribute("aria-pressed", String(kfUse));
+  $("kfChip").disabled = !enc || st.kfBusy;
+  setT($("kfChipLabel"), enc ? T("Ajouter un fichier-clé") : T("Fichier-clé requis"));
+  vis($("kfBody"), kfUse);
+  swapTo("kf", [$("kfChoose"), $("kfReady")], st.kf ? $("kfReady") : $("kfChoose"), { axis: "y", dir: st.kf ? 1 : -1 });
+  vis($("kfGen"), enc);
+  $("kfGen").disabled = $("kfInput").disabled = st.kfBusy;
+  $("kfPick").classList.toggle("busy", st.kfBusy);
+  setT($("kfIntro"), st.kfBusy ? T("Lecture du fichier-clé…")
+    : enc ? (isPk ? T("Un second secret, en plus de la passkey : il faudra les deux pour déchiffrer. Importe un fichier que toi seul possèdes (jamais publié en ligne), ou génère un fichier-clé aléatoire.")
+      : T("Un second secret, en plus du mot de passe : il faudra les deux pour déchiffrer. Importe un fichier que toi seul possèdes (jamais publié en ligne), ou génère un fichier-clé aléatoire."))
+    : T("Ce contenu est aussi protégé par un fichier-clé : importe le même fichier, intact."));
+  if (st.kf) {
+    $("kfName").textContent = st.kf.name; $("kfName").title = st.kf.name;
+    $("kfSub").textContent = st.kf.gen ? T("Généré ici · 256 bits aléatoires") : T("Fichier importé · {size}", { size: fmtSize(st.kf.size) });
+  }
+  $("kfSave").hidden = !(st.kf && st.kf.gen && enc);
+  $("kfHelp").textContent = enc ? T("Sans ce fichier-clé, le contenu est irrécupérable : garde-le en lieu sûr, avec une copie. S'il est modifié d'un seul octet, il ne fonctionne plus.") : "";
+  $("kfHelp").hidden = !enc;
+
   // passes
   $("passesPane").hidden = !enc; $("decNote").hidden = enc;
   const passSet = new Set(isMulti() ? st.files.map((it) => it.info && it.info.passes).filter(Boolean) : []);
@@ -1774,6 +1894,8 @@ function render() {
   $("tierKey").textContent = st.method === "passkey" ? T("🔑 Passkey : secret aléatoire de 256 bits, impossible à deviner.")
     : n === 1 ? T("🔑 Mot de passe : 1 calcul Argon2id par essai pour un pirate.")
     : T("🔑 Mot de passe : ×{n} de travail par essai pour un pirate (≈ +{b} bits).", { n, b: (Math.round(Math.log2(n) * 10) / 10).toLocaleString(LANG) });
+  $("tierKf").hidden = !kfUse;
+  $("tierKf").textContent = T("🗝️ Fichier-clé : sans lui, même le bon secret ne suffit pas.");
   $("tierAlg").textContent = n === 1 ? T("🔀 Un seul algorithme : XChaCha20-Poly1305.") : T("🔀 Cascade XChaCha20 + AES-256-GCM : un algorithme cassé ne suffit pas.");
   lastTier = tier;
 
@@ -1781,7 +1903,7 @@ function render() {
   if (st.err) $("errText").textContent = st.err;
   vis($("err"), !!st.err);
   $("pwTf").classList.toggle("bad", !!st.err && st.method === "pw");
-  $("start").disabled = st.pkBusy || (isPk ? (enc ? !st.pkSel : !pkOk)
+  $("start").disabled = st.pkBusy || st.kfBusy || (kfUse && !st.kf) || (isPk ? (enc ? !st.pkSel : !pkOk)
     : st.pw.length === 0);
   setT($("actionLabel"), up ? T("Mettre à niveau") : enc ? T("Chiffrer") : isPk ? T("Déverrouiller") : T("Déchiffrer"));
 
@@ -1808,11 +1930,13 @@ function render() {
           ? (isText ? T("Envoie le message chiffré où tu veux, et le mot de passe par un autre canal.") : T("Partage le mot de passe par un autre canal que le fichier."))
           : (isText ? T("Seul le détenteur de la clé privée pourra lire ce message.") : T("Seul le détenteur de la clé privée pourra ouvrir ce fichier.")))
       : "";
-    const tip2 = st.outUp ? T("Rien ne change pour déchiffrer : même mot de passe ou même passkey. Une fois la nouvelle version vérifiée, tu peux supprimer l'ancienne.")
+    const tipKf = st.enc && st.usedKf ? T("Pour déchiffrer, il faudra aussi le fichier-clé « {name} », intact. Garde-le en lieu sûr, avec une copie : sans lui, le contenu est irrécupérable.", { name: st.usedKf }) : "";
+    const tip2 = tipKf ? tipKf : st.outUp ? T("Rien ne change pour déchiffrer : même mot de passe ou même passkey. Une fois la nouvelle version vérifiée, tu peux supprimer l'ancienne.")
       : st.outV1 ? T("Ce fichier utilise l'ancien format (v1) : ses passes n'ajoutent rien contre la force brute. Passe-le dans « Mise à niveau des fichiers » pour profiter des clés en chaîne et de la cascade.")
       : tip;
     $("tip").hidden = !tip2; $("tip").textContent = tip2;
     $("download").hidden = isText; $("copy").hidden = !isText;
+    $("kfDone").hidden = !(st.enc && st.usedKfGen);
   }
 }
 
@@ -1936,6 +2060,7 @@ async function run() {
     secret = null;
   }
   const secretOf = (info) => method === "pw" ? st.pw : enc ? secret : st.pkSecrets.get(pkGroupId(info));
+  const kfKey = useKf() && st.kf ? st.kf.key : null, kfName = kfKey ? st.kf.name : "";
   st.err = ""; st.prog = 0; st.step = 3;
   const up = st.upgrade && !isText;
   $("workingLabel").textContent = up ? T("Mise à niveau en cours…") : enc ? T("Chiffrement en cours…") : T("Déchiffrement en cours…");
@@ -2008,7 +2133,7 @@ async function run() {
     const cache = new Map(), upSets = new Map();
     poolHold();
     try {
-      if (enc) ks = await makeKeySet(method, secret, passes, onKdf);
+      if (enc) ks = await makeKeySet(method, secret, passes, onKdf, kfKey);
       for (cur = 0; cur < jobs.length; cur++) {
         const j = jobs[cur], sink = makeSink();
         let crc = 0;
@@ -2037,7 +2162,7 @@ async function run() {
             // Déchiffrement et rechiffrement en flux : le clair ne passe que par une petite file en mémoire.
             await pipeUpgrade(d, e, j, emit, onData);
           } else {
-            const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
+            const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache, kfKey);
             const d = await makeDecryptor(j.info, keys, j.size - j.start);
             engines.push(d.eng);
             await decryptBody(d, j.start, j.size, j.read, emit, onData);
@@ -2064,6 +2189,8 @@ async function run() {
 
     if (method === "passkey" && !enc) clearPkSecrets();
     st.outV1 = !enc && !up && !isText && jobs.some((j) => j.info.version === 1 && j.info.mode === MODE_PW && j.info.passes > 1);
+    st.usedKf = enc && !up ? kfName : "";
+    st.usedKfGen = st.usedKf && st.kf && st.kf.gen ? st.kf.gen : null; // fichier généré : retéléchargeable jusqu'au bout
     st.enc = enc; st.usedPasses = passes; st.usedMethod = method; st.outCount = jobs.length; st.outUp = up;
     st.usedPassesMixed = !enc && new Set(jobs.map((j) => j.info.passes)).size > 1;
     if (method === "passkey") { if (enc) clearPasskey(); else if (secret && secret.key) secret.key.fill(0); }
@@ -2117,12 +2244,13 @@ function stepProgress() {
 }
 
 function restart() {
-  clearPasskey();
+  clearPasskey(); clearKf();
   Object.assign(st, {
     step: 1, file: null, files: [], fileInfo: null, fileBad: false, fileMixed: false, fileDiff: false, fileNew: false, outCount: 1, outUp: false, text: "", textInfo: null,
     pw: "", show: false, passes: 1, prog: 0, err: "", textBad: false, fileOld: false, textOld: false,
-    out: null, outName: "", outText: "", method: "pw", outV1: false,
+    out: null, outName: "", outText: "", method: "pw", outV1: false, kfOn: false, kfBusy: false, usedKf: "", usedKfGen: null,
   });
+  $("kfInput").value = "";
   $("outText").textContent = ""; $("outName").textContent = ""; $("inputName").textContent = "";
   $("fileInput").value = ""; $("fileInputAdd").value = ""; $("msg").value = ""; $("pw").value = ""; $("passes").value = "1";
   render();
@@ -2197,6 +2325,43 @@ $("next").onclick = () => {
 };
 $("back").onclick = () => { st.step = 1; st.err = ""; render(); focusLater($("next")); };
 $("chipPw").onclick = () => { st.method = "pw"; st.err = ""; render(); };
+$("kfChip").onclick = () => { st.kfOn = !st.kfOn; st.err = ""; render(); if (st.kfOn) focusLater(st.kf ? $("start") : $("kfInput")); };
+let kfSeq = 0;
+$("kfInput").onchange = async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  const seq = ++kfSeq;
+  st.kfBusy = true; st.err = ""; render();
+  try {
+    await sodiumReady;
+    const key = await keyfileMaterial(f);
+    if (seq !== kfSeq) { key.fill(0); return; }
+    clearKf();
+    st.kf = { name: f.name, size: f.size, key, gen: null };
+    focusLater($("start"));
+  } catch (er) {
+    if (seq === kfSeq) st.err = er instanceof UserError ? er.message : T("Lecture du fichier-clé impossible : {m}", { m: er && er.message ? er.message : er });
+  } finally {
+    if (seq === kfSeq) { st.kfBusy = false; render(); }
+  }
+};
+$("kfGen").onclick = async () => {
+  await sodiumReady;
+  const raw = sodium.randombytes_buf(32);
+  const name = "allencrypt-" + randomString(6, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").toLowerCase() + ".aekey";
+  const gen = new Blob([keyfileText(raw)], { type: "application/octet-stream" });
+  clearKf(); kfSeq++;
+  st.kf = { name, size: gen.size, key: aekKey(raw), gen };
+  raw.fill(0);
+  st.err = ""; render();
+  downloadBlob(gen, name);
+  focusLater($("kfSave"));
+  toast(T("Fichier-clé « {name} » téléchargé : garde-le précieusement, avec une copie.", { name }));
+};
+$("kfDone").onclick = () => { if (st.usedKfGen) downloadBlob(st.usedKfGen, st.usedKf); };
+$("kfSave").onclick = () => { if (st.kf && st.kf.gen) downloadBlob(st.kf.gen, st.kf.name); };
+$("kfClear").onclick = () => { clearKf(); kfSeq++; st.err = ""; render(); focusLater($("kfInput")); };
 $("chipPk").onclick = () => { st.method = "passkey"; st.err = ""; render(); };
 
 async function choosePasskey(mode /* "use" | "create" | "activate" */) {

@@ -1,8 +1,8 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v10";
-const V = "?v=10"; // même suffixe que dans index.html : une nouvelle page ne réutilise jamais d'anciens scripts
+const VERSION = "allencrypt-v11";
+const V = "?v=11"; // même suffixe que dans index.html : une nouvelle page ne réutilise jamais d'anciens scripts
 const SHARE_CACHE = "allencrypt-share";
 const SHELL = [
   "./",
