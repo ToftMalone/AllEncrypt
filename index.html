@@ -121,6 +121,17 @@ body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--on);fon
 .tier{display:flex;align-items:center;gap:14px;background:var(--s3);border-radius:16px;padding:12px 14px;transition:background-color .4s}
 .tier-e{flex:none;width:44px;height:44px;border-radius:14px;background:var(--s1);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1}
 .swap{display:inline-block}
+.hbtn{height:48px;padding:0 16px 0 12px;border-radius:24px;gap:8px}
+@media (max-width:640px){
+  .hbtn{width:48px;padding:0;justify-content:center}
+  .hbtn .hl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+.flist{list-style:none;margin:0;padding:4px;display:flex;flex-direction:column;gap:2px;background:var(--s3);border-radius:16px;max-height:228px;overflow:auto}
+.flist li{display:flex;align-items:center;gap:12px;padding:4px 4px 4px 12px;border-radius:12px;min-height:44px}
+.flist li:hover{background:var(--s2)}
+.flist .fn{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flist .fs{flex:none;font-size:12px;color:var(--onv);font-variant-numeric:tabular-nums}
+.flist .bad .fn{color:var(--err)}
 
 .rng{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:8px;margin:14px 0;cursor:pointer;background:var(--sc)}
 .rng::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:44px;border-radius:3px;background:var(--p);box-shadow:0 0 0 4px var(--s1);transition:transform .2s var(--e-out)}
@@ -156,7 +167,14 @@ dialog code{font-family:var(--mono);font-size:12px}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>
       Installer
     </button>
-    <button id="howBtn" class="btn ghost" style="height:48px;padding:0 16px;border-radius:24px">Comment ça marche</button>
+    <a id="upBtn" href="#upgrade" class="btn ghost hbtn" title="Mise à niveau des fichiers" style="text-decoration:none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></svg>
+      <span class="hl">Mise à niveau des fichiers</span>
+    </a>
+    <button id="howBtn" class="btn ghost hbtn" title="Comment ça marche">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7M12 17.3h.01"/></svg>
+      <span class="hl">Comment ça marche</span>
+    </button>
   </div>
 </header>
 
@@ -172,14 +190,14 @@ dialog code{font-family:var(--mono);font-size:12px}
       </button>
       <div id="newsBody" class="news-b" hidden>
         <span>Début décembre 2026, la NSA a appelé à passer d'urgence à la cryptographie post-quantique, et des chercheurs évoquent une attaque contre P‑256, et peut-être d'autres courbes 256 bits comme Curve25519. Rien n'est encore démontré publiquement.</span>
-        <span>AllEncrypt n'utilise ni courbe elliptique ni RSA pour protéger tes données : uniquement du chiffrement symétrique 256 bits (XChaCha20-Poly1305, Argon2id, BLAKE2b). Il n'est pas visé, et il est déjà prêt pour les ordinateurs quantiques. ✅</span>
+        <span>AllEncrypt n'utilise ni courbe elliptique ni RSA pour protéger tes données : uniquement du chiffrement symétrique 256 bits (XChaCha20-Poly1305, AES-256-GCM, Argon2id, BLAKE2b). Il n'est pas visé, et il est déjà prêt pour les ordinateurs quantiques. ✅</span>
         <span class="news-s">💡 Avec une passkey, préfère ton appareil ou ton gestionnaire (Bitwarden…) au QR code vers un autre téléphone : cette liaison-là utilise P‑256.</span>
       </div>
     </aside>
 
     <div class="enter" style="display:flex;flex-direction:column;gap:8px">
       <h1 id="headline" style="margin:0;font-size:40px;line-height:48px;font-weight:400;letter-spacing:-.5px">Chiffre ou déchiffre tes fichiers.</h1>
-      <p style="margin:0;font-size:16px;line-height:24px;color:var(--onv)">Directement dans ton navigateur. Rien ne quitte ton appareil.</p>
+      <p id="subline" style="margin:0;font-size:16px;line-height:24px;color:var(--onv)">Directement dans ton navigateur. Rien ne quitte ton appareil.</p>
     </div>
 
     <section id="card" class="card enter" style="animation-delay:.08s">
@@ -192,7 +210,17 @@ dialog code{font-family:var(--mono);font-size:12px}
 
       <!-- ÉTAPE 1 : entrée -->
       <div id="s1" style="display:flex;flex-direction:column;gap:16px">
-        <div class="tabs" role="tablist" aria-label="Que veux-tu protéger ?">
+        <div id="upIntro" hidden style="display:flex;flex-direction:column;gap:12px">
+          <p class="note" style="display:flex;gap:12px;align-items:flex-start;margin:0">
+            <span aria-hidden="true" style="font-size:20px;line-height:20px">🔄</span>
+            <span data-i18n-html>Importe tes fichiers <code>.enc</code> chiffrés avec l'ancienne version (v1). Ils sont déchiffrés puis rechiffrés en v2 (clés en chaîne et cascade XChaCha20 + AES-256-GCM), avec <b>le même mot de passe ou la même passkey</b> et le même nombre de passes. Rien ne quitte ton appareil.</span>
+          </p>
+          <a id="upLeave" href="#" class="btn ghost text-btn" style="align-self:flex-start;text-decoration:none;padding:0 16px 0 12px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            Retour au chiffrement
+          </a>
+        </div>
+        <div id="tabs" class="tabs" role="tablist" aria-label="Que veux-tu protéger ?">
           <span id="tabInd" class="ind" aria-hidden="true"></span>
           <button id="tabFile" class="btn ghost tab" role="tab" aria-selected="true">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
@@ -206,13 +234,13 @@ dialog code{font-family:var(--mono);font-size:12px}
 
         <div id="filePane" style="display:flex;flex-direction:column;gap:16px">
           <label id="drop" class="drop">
-            <input id="fileInput" class="sr" type="file">
+            <input id="fileInput" class="sr" type="file" multiple>
             <span class="breathe" style="width:64px;height:64px;border-radius:20px;background:var(--pc);color:var(--opc);display:flex;align-items:center;justify-content:center">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
             </span>
-            <span style="font-size:16px;font-weight:500">Glisse un fichier ici</span>
+            <span id="dropTitle" style="font-size:16px;font-weight:500">Glisse un ou plusieurs fichiers ici</span>
             <span data-i18n-html style="font-size:14px;color:var(--onv)">ou <span style="color:var(--on);font-weight:500;text-decoration:underline;text-underline-offset:3px">parcours tes fichiers</span> · traité par blocs</span>
-            <span class="small" style="max-width:340px">Un fichier .enc sera déchiffré, tout autre fichier sera chiffré.</span>
+            <span id="dropHint" class="small" style="max-width:340px">Un fichier .enc sera déchiffré, tout autre fichier sera chiffré. Plusieurs fichiers : une seule clé pour tous, résultat dans un .zip.</span>
           </label>
           <div id="fileCard" hidden style="display:flex;align-items:center;gap:16px;background:var(--s3);border-radius:16px;padding:12px 8px 12px 16px">
             <span style="flex:none;width:40px;height:40px;border-radius:12px;background:var(--pc);color:var(--opc);display:flex;align-items:center;justify-content:center">
@@ -226,6 +254,14 @@ dialog code{font-family:var(--mono);font-size:12px}
             <button id="clearFile" class="btn ghost icon-btn" aria-label="Retirer le fichier">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
+          </div>
+          <div id="fileExtra" hidden style="display:flex;flex-direction:column;gap:8px">
+            <ul id="fileList" class="flist" aria-label="Fichiers sélectionnés" hidden></ul>
+            <label class="btn ghost text-btn" style="align-self:flex-start;cursor:pointer;padding:0 16px 0 12px">
+              <input id="fileInputAdd" class="sr" type="file" multiple>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Ajouter des fichiers
+            </label>
           </div>
         </div>
 
@@ -340,7 +376,7 @@ dialog code{font-family:var(--mono);font-size:12px}
           <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
             <label for="passes" style="display:flex;flex-direction:column;gap:2px">
               <span style="font-size:16px;font-weight:500">Passes de chiffrement</span>
-              <span class="small">Chaque passe ajoute une couche avec sa propre clé.</span>
+              <span class="small">Chaque passe ajoute une couche, avec une clé dérivée de la précédente.</span>
             </label>
             <span id="passesVal" style="flex:none;min-width:64px;gap:4px;white-space:nowrap;height:40px;padding:0 12px;border-radius:12px;background:var(--pc);color:var(--opc);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center">×1</span>
           </div>
@@ -355,6 +391,7 @@ dialog code{font-family:var(--mono);font-size:12px}
             <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
               <span id="tierName" style="font-size:15px;font-weight:500"></span>
               <span id="tierDesc" class="small" style="font-size:13px;line-height:18px"></span>
+              <span id="tierGain" class="small" style="font-size:12px;line-height:17px;margin-top:4px;display:flex;flex-direction:column;gap:1px"><span id="tierKey"></span><span id="tierAlg"></span></span>
             </div>
           </div>
         </div>
@@ -426,7 +463,7 @@ dialog code{font-family:var(--mono);font-size:12px}
 </main>
 
 <footer style="padding:16px 24px 28px;text-align:center;font-size:12px;line-height:18px;color:var(--onv);display:flex;flex-direction:column;align-items:center;gap:12px">
-  <span>AllEncrypt · chiffrement côté client · XChaCha20-Poly1305 · Argon2id · BLAKE2b · Passkeys · Code source ouvert</span>
+  <span>AllEncrypt · chiffrement côté client · XChaCha20-Poly1305 · AES-256-GCM · Argon2id · BLAKE2b · Passkeys · Code source ouvert</span>
 </footer>
 
 <div id="snack" class="snack" role="status" hidden></div>
@@ -436,10 +473,10 @@ dialog code{font-family:var(--mono);font-size:12px}
   <h2 id="howTitle">Comment ça marche</h2>
   <ul>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span data-i18n-html><b>Tout se passe ici.</b> Le chiffrement tourne dans ton navigateur (libsodium en WebAssembly). Aucun fichier, message ni secret n'est envoyé où que ce soit — la page interdit même toute connexion sortante.</span></li>
-    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span data-i18n-html><b>Par couches.</b> Chaque passe chiffre les données avec XChaCha20-Poly1305 et sa propre clé. Les données sont traitées par blocs de 64 Ko, chacun authentifié : la moindre modification est détectée.</span></li>
-    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01"/></svg></span><span data-i18n-html><b>Mot de passe.</b> Chaque couche dérive sa clé du mot de passe avec Argon2id (64 Mo de mémoire, sel distinct), ce qui rend les attaques par force brute très coûteuses.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span data-i18n-html><b>Par couches.</b> Chaque passe chiffre les données avec sa propre clé, en alternant XChaCha20-Poly1305 et AES-256-GCM : si l'un des deux algorithmes était cassé un jour, l'autre protégerait encore tes données. Les données sont traitées par blocs de 64 Ko, chacun authentifié : la moindre modification est détectée.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01"/></svg></span><span data-i18n-html><b>Mot de passe.</b> Les clés sont dérivées du mot de passe avec Argon2id (64 Mo de mémoire, sel distinct) et en chaîne : chaque clé dépend de la précédente. Avec 64 passes, chaque essai d'un attaquant lui coûte 64 calculs Argon2id d'affilée.</span></li>
     <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V8a5 5 0 0 1 9.6-2"/><path d="M17 11v1.5c0 3.5-2 6.5-5 8"/><path d="M12 11v2c0 2-1 4-3 5.5"/></svg></span><span data-i18n-html><b>Passkey.</b> Ta passkey fournit le secret de chiffrement après ta validation (empreinte, visage, code ou mot de passe maître). Si ton gestionnaire gère l'extension WebAuthn PRF, le secret est calculé par la passkey elle-même ; sinon (Bitwarden, par exemple), c'est un secret aléatoire de 256 bits enregistré dans la passkey à sa création, protégé par ton coffre. Il faut la même passkey pour déchiffrer, sur ce même site : une passkey est liée au domaine <code id="howHost"></code>.</span></li>
-    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span><span data-i18n-html><b>Détection automatique.</b> Un fichier <code>.enc</code> ou un message commençant par <code>AE1:</code> est déchiffré ; tout le reste est chiffré. Le nombre de passes est inscrit dans l'en-tête.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span><span data-i18n-html><b>Détection automatique.</b> Un fichier <code>.enc</code> ou un message commençant par <code>AE1:</code> est déchiffré ; tout le reste est chiffré. Le nombre de passes est inscrit dans l'en-tête, et les fichiers chiffrés avec une version précédente s'ouvrent toujours. Plusieurs fichiers à la fois : une seule clé pour tous, et le résultat dans un .zip.</span></li>
   </ul>
   <div style="display:flex;justify-content:flex-end;margin-top:20px">
     <button id="howClose" class="btn ghost text-btn">Compris</button>
@@ -456,7 +493,7 @@ dialog code{font-family:var(--mono);font-size:12px}
    ---------------------------------------------------------------------
    En-tête (petit-boutiste) :
      0  "AE1"            octets magiques
-     3  version = 1
+     3  version : 2 pour les nouveaux contenus, 1 toujours déchiffrée (voir « Version 2 » plus bas)
      4  mode : 1 = mot de passe (Argon2id), 3 = passkey (WebAuthn PRF),
               2 et 4 = clé publique (X25519, X-Wing) : modes retirés, seulement reconnus,
               5 = passkey sans PRF (secret aléatoire stocké comme identifiant utilisateur, ex. Bitwarden)
@@ -477,8 +514,20 @@ dialog code{font-family:var(--mono);font-size:12px}
    Données associées de chaque bloc : BLAKE2b-256(en-tête).
    Le dernier bloc porte TAG_FINAL dans chaque couche (anti-troncature).
    Message : "AE1:" + base64url(fichier chiffré).
+
+   Version 2 (même disposition d'en-tête ; seules les clés et les couches changent) :
+   - Mot de passe : clés en chaîne. c_1 = Argon2id(mdp, sel_1),
+     c_i = Argon2id(mdp ‖ c_(i-1), sel_i). La couche extérieure dépend de toute la chaîne :
+     chaque essai d'un attaquant coûte n Argon2id, calculés l'un après l'autre.
+   - Passkey : matière de la couche i calculée comme en version 1 (mode 3 ou 5).
+   - Clé de la couche i = BLAKE2b-256(clé = c_i, "AllEncrypt-AE2-layer" ‖ i ‖ algo_i).
+   - Cascade : 1re, 3e, 5e… couche (i pair, compté depuis 0) en XChaCha20-Poly1305 (secretstream),
+     2e, 4e… couche en AES-256-GCM (WebCrypto). Pour une couche AES, les 24 o « en-tête »
+     sont aléatoires : sous-clé = BLAKE2b-256(clé = clé de couche, ces 24 o) ;
+     nonce (12 o) = numéro de bloc u64 sur 7 o ‖ 0 0 0 0 ‖ 1 si dernier bloc sinon 0 ;
+     +16 o par bloc. Données associées identiques : BLAKE2b-256(en-tête).
    ===================================================================== */
-const MAGIC = [0x41, 0x45, 0x31], VERSION = 1, MODE_PW = 1, MODE_PK = 2, MODE_PASSKEY = 3, MODE_PQ = 4, MODE_UH = 5;
+const MAGIC = [0x41, 0x45, 0x31], VERSION = 2, MODE_PW = 1, MODE_PK = 2, MODE_PASSKEY = 3, MODE_PQ = 4, MODE_UH = 5;
 const XW_CT = 1120; // modes 2 et 4 (clé publique, retirés) : reconnus pour un message clair, plus déchiffrés
 const PRF_SALT = 32, MAX_CRED_ID = 1023;
 const PASSKEY_CONTEXT = "AllEncrypt-AE1-passkey-v1";
@@ -486,6 +535,9 @@ const UH_CONTEXT = "AllEncrypt-AE1-passkey-uh-v1";
 const UH_MIN = 16, UH_LEN = 32; // longueur du secret stocké comme identifiant utilisateur (WebAuthn : 64 o max)
 const CHUNK = 65536, SALT = 16, SSH = 24, ABYTES = 17;
 const ARGON_OPS = 3, ARGON_MEM_KIB = 65536;
+const LAYER_CONTEXT = "AllEncrypt-AE2-layer";
+const ALG_X = 0, ALG_A = 1, AES_TAG = 16; // algorithme d'une couche : XChaCha20-Poly1305 ou AES-256-GCM
+const algOf = (version, i) => version >= 2 && i % 2 === 1 ? ALG_A : ALG_X;
 const MAX_PASSES = 64;
 const BATCH = 64; // blocs lus d'un coup (4 Mio)
 
@@ -560,7 +612,7 @@ function b64uDecode(str) {
 /* ---------- en-tête ---------- */
 function parseHeader(b) {
   if (!b || b.length < 10) return null;
-  if (b[0] !== MAGIC[0] || b[1] !== MAGIC[1] || b[2] !== MAGIC[2] || b[3] !== VERSION) return null;
+  if (b[0] !== MAGIC[0] || b[1] !== MAGIC[1] || b[2] !== MAGIC[2] || b[3] < 1 || b[3] > VERSION) return null;
   const mode = b[4], passes = b[5], chunk = u32(b, 6);
   if (mode < MODE_PW || mode > MODE_UH || passes < 1 || passes > MAX_PASSES) return null;
   if (chunk < 1024 || chunk > 16 * 1024 * 1024) return null;
@@ -583,13 +635,13 @@ function parseHeader(b) {
   const params = [], ssh = [];
   for (let i = 0; i < passes; i++) { params.push(b.slice(o, o + pn)); o += pn; }
   for (let i = 0; i < passes; i++) { ssh.push(b.slice(o, o + SSH)); o += SSH; }
-  return { mode, passes, chunk, ops, memKib, prfSalt, credId, params, ssh, len, bytes: b.slice(0, len) };
+  return { version: b[3], mode, passes, chunk, ops, memKib, prfSalt, credId, params, ssh, len, bytes: b.slice(0, len) };
 }
 const maxHeaderLen = Math.max(18 + MAX_PASSES * (32 + SSH), 44 + MAX_CRED_ID + MAX_PASSES * (SALT + SSH), 10 + MAX_PASSES * (XW_CT + SSH));
 
 /* ---------- clés ---------- */
-function kdfPw(password, salt, ops, memKib) {
-  return sodium.crypto_pwhash(32, te.encode(password.normalize("NFC")), salt, ops, memKib * 1024, sodium.crypto_pwhash_ALG_ARGON2ID13);
+function argon(pwBytes, salt, ops, memKib) {
+  return sodium.crypto_pwhash(32, pwBytes, salt, ops, memKib * 1024, sodium.crypto_pwhash_ALG_ARGON2ID13);
 }
 function kdfPasskey(prf, salt) {
   return sodium.crypto_generichash(32, concat([te.encode(PASSKEY_CONTEXT), salt]), prf);
@@ -680,7 +732,7 @@ async function passkeyCreate(prfSalt, name) {
 }
 // Nom proposé par défaut : nom du fichier, ou « Message ».
 function pkDefaultName() {
-  return st.kind === "text" ? T("Message") : st.file ? st.file.name : "AllEncrypt";
+  return st.kind === "text" ? T("Message") : isMulti() ? T("{n} fichiers", { n: st.files.length }) : st.file ? st.file.name : "AllEncrypt";
 }
 let pkPreviewBase = null, pkPreviewName = "";
 function passkeyPreview() {
@@ -691,72 +743,134 @@ function passkeyPreview() {
 const credLabel = (id) => "ID " + b64uEncode(id).slice(0, 12) + "…";
 
 /* ---------- préparation des couches ---------- */
-// onKdf(i, n) est appelé après chaque dérivation de clé.
-// secret : mot de passe (pw), clé publique AEPK (key) ou { credId, prf, prfSalt } (passkey).
-async function makeEncryptor(method, secret, passes, onKdf) {
+const SUBTLE = window.crypto && window.crypto.subtle;
+const AES_GONE = "AES-256-GCM n'est pas disponible ici : ouvre AllEncrypt en HTTPS (par exemple sur GitHub Pages) pour utiliser plusieurs passes.";
+// Clés de couche (32 o chacune) à partir du secret.
+// v1 : une dérivation indépendante par passe. v2 : chaîne Argon2id (mot de passe) puis séparation par couche et algorithme.
+// onKdf(i, n) est appelé après chaque dérivation.
+async function deriveKeys(version, mode, secret, params, prfSalt, ops, memKib, onKdf) {
+  const n = params.length, keys = [];
+  if (mode === MODE_PW) {
+    const pw = te.encode(secret.normalize("NFC"));
+    let c = null;
+    try {
+      for (let i = 0; i < n; i++) {
+        if (version === 1) keys.push(argon(pw, params[i], ops, memKib));
+        else {
+          const input = c ? concat([pw, c]) : pw;
+          const next = argon(input, params[i], ops, memKib);
+          if (c) { sodium.memzero(c); sodium.memzero(input); }
+          c = next;
+          keys.push(layerKey(c, i, algOf(version, i)));
+        }
+        await onKdf(i + 1, n);
+      }
+    } finally { if (c) sodium.memzero(c); sodium.memzero(pw); }
+  } else {
+    for (let i = 0; i < n; i++) {
+      const raw = mode === MODE_UH ? kdfUh(secret.key, prfSalt, params[i]) : kdfPasskey(secret.key, params[i]);
+      if (version === 1) keys.push(raw);
+      else { keys.push(layerKey(raw, i, algOf(version, i))); sodium.memzero(raw); }
+      await onKdf(i + 1, n);
+    }
+  }
+  return keys;
+}
+function layerKey(c, i, alg) {
+  return sodium.crypto_generichash(32, concat([te.encode(LAYER_CONTEXT), new Uint8Array([i, alg])]), c);
+}
+async function aesKey(key, field, usage) {
+  if (!SUBTLE) throw new UserError(T(AES_GONE));
+  const sub = sodium.crypto_generichash(32, field, key);
+  try { return await SUBTLE.importKey("raw", sub, { name: "AES-GCM" }, false, [usage]); }
+  finally { sodium.memzero(sub); }
+}
+// Couches prêtes à chiffrer, avec un champ de 24 o neuf par couche (en-tête secretstream, ou graine AES).
+// Les clés ne sont pas effacées : plusieurs fichiers peuvent partager la même dérivation.
+async function pushLayers(version, keys) {
+  const layers = [], fields = [];
+  for (let i = 0; i < keys.length; i++) {
+    if (algOf(version, i) === ALG_A) {
+      const field = sodium.randombytes_buf(SSH);
+      layers.push({ aes: await aesKey(keys[i], field, "encrypt") }); fields.push(field);
+    } else {
+      const r = sodium.crypto_secretstream_xchacha20poly1305_init_push(keys[i]);
+      layers.push({ state: r.state }); fields.push(r.header);
+    }
+  }
+  return { layers, fields };
+}
+async function pullLayers(info, keys) {
+  const layers = [];
+  for (let i = 0; i < keys.length; i++) {
+    layers.push(algOf(info.version, i) === ALG_A
+      ? { aes: await aesKey(keys[i], info.ssh[i], "decrypt") }
+      : { state: sodium.crypto_secretstream_xchacha20poly1305_init_pull(info.ssh[i], keys[i]) });
+  }
+  return layers;
+}
+const overheadOf = (layers) => layers.reduce((n, l) => n + (l.aes ? AES_TAG : ABYTES), 0);
+
+// Clés d'un nouveau chiffrement : sels tirés une fois, réutilisables pour plusieurs fichiers.
+// secret : mot de passe (pw) ou { kind, key, prfSalt, credId } (passkey).
+async function makeKeySet(method, secret, passes, onKdf) {
   const mode = method === "pw" ? MODE_PW : secret && secret.kind === "uh" ? MODE_UH : MODE_PASSKEY;
-  const isPasskey = mode === MODE_PASSKEY || mode === MODE_UH;
+  const isPasskey = mode !== MODE_PW;
   if (isPasskey) {
     if (!pkKeyOk(secret) || !secret.prfSalt || secret.prfSalt.length !== PRF_SALT) throw new UserError(T("Aucune passkey prête : choisis ou crée une passkey."));
     if (!secret.credId || secret.credId.length < 1 || secret.credId.length > MAX_CRED_ID) throw new UserError(T("Identifiant de passkey invalide."));
   }
-  const params = [], keys = [];
-  for (let i = 0; i < passes; i++) {
-    if (isPasskey) {
-      const salt = sodium.randombytes_buf(SALT);
-      params.push(salt);
-      keys.push(mode === MODE_UH ? kdfUh(secret.key, secret.prfSalt, salt) : kdfPasskey(secret.key, salt));
-    } else {
-      const salt = sodium.randombytes_buf(SALT);
-      params.push(salt);
-      keys.push(kdfPw(secret, salt, ARGON_OPS, ARGON_MEM_KIB));
-    }
-    await onKdf(i + 1, passes);
-  }
-  const states = [], ssh = [];
-  for (const k of keys) {
-    const r = sodium.crypto_secretstream_xchacha20poly1305_init_push(k);
-    states.push(r.state); ssh.push(r.header); sodium.memzero(k);
-  }
-  const head = new Uint8Array(mode === MODE_PW ? 18 : isPasskey ? 44 + secret.credId.length : 10);
+  if (passes > 1 && !SUBTLE) throw new UserError(T(AES_GONE));
+  const params = [];
+  for (let i = 0; i < passes; i++) params.push(sodium.randombytes_buf(SALT));
+  const keys = await deriveKeys(VERSION, mode, secret, params, isPasskey ? secret.prfSalt : null, ARGON_OPS, ARGON_MEM_KIB, onKdf);
+  const head = new Uint8Array(mode === MODE_PW ? 18 : 44 + secret.credId.length);
   head.set(MAGIC, 0); head[3] = VERSION; head[4] = mode; head[5] = passes; w32(head, 6, CHUNK);
   if (mode === MODE_PW) { w32(head, 10, ARGON_OPS); w32(head, 14, ARGON_MEM_KIB); }
-  if (isPasskey) {
+  else {
     head.set(secret.prfSalt, 10);
     head[42] = secret.credId.length & 255; head[43] = secret.credId.length >>> 8;
     head.set(secret.credId, 44);
   }
-  const header = concat([head, ...params, ...ssh]);
-  return { header, states, passes, chunk: CHUNK, ad: sodium.crypto_generichash(32, header) };
+  return { mode, passes, keys, head: concat([head, ...params]) };
 }
+// Un chiffreur par contenu : nouveaux champs de 24 o, donc nouvelles sous-clés et nonces.
+async function makeEncryptor(ks) {
+  const { layers, fields } = await pushLayers(VERSION, ks.keys);
+  const header = concat([ks.head, ...fields]);
+  return { header, layers, passes: ks.passes, chunk: CHUNK, ad: sodium.crypto_generichash(32, header) };
+}
+const wipeKeys = (ks) => { if (ks && ks.keys) for (const k of ks.keys) sodium.memzero(k); };
 
-async function makeDecryptor(info, method, secret, onKdf) {
-  const keys = [];
+// Clés de déchiffrement ; cache : Map facultative (plusieurs fichiers chiffrés ensemble = une seule dérivation).
+async function decryptKeys(info, method, secret, onKdf, cache) {
   if (info.mode === MODE_PASSKEY || info.mode === MODE_UH) {
     if (method !== "passkey") throw new UserError(T("Ce contenu a été chiffré avec une passkey."));
     if (!pkKeyOk(secret) || secret.kind !== (info.mode === MODE_UH ? "uh" : "prf")) throw new UserError(T("La passkey n'a pas fourni de secret."));
-    for (let i = 0; i < info.passes; i++) {
-      keys.push(info.mode === MODE_UH ? kdfUh(secret.key, info.prfSalt, info.params[i]) : kdfPasskey(secret.key, info.params[i]));
-      await onKdf(i + 1, info.passes);
-    }
   } else if (info.mode === MODE_PW) {
     if (method !== "pw") throw new UserError(T("Ce contenu a été chiffré avec un mot de passe."));
-    for (let i = 0; i < info.passes; i++) {
-      keys.push(kdfPw(secret, info.params[i], info.ops, info.memKib));
-      await onKdf(i + 1, info.passes);
-    }
   } else {
     throw new UserError(T(PUBKEY_GONE));
   }
-  const states = keys.map((k, i) => {
-    const st = sodium.crypto_secretstream_xchacha20poly1305_init_pull(info.ssh[i], k);
-    sodium.memzero(k);
-    return st;
-  });
-  return { states, passes: info.passes, chunk: info.chunk, ad: sodium.crypto_generichash(32, info.bytes) };
+  const id = cache && b64uEncode(info.bytes.subarray(0, info.len - info.passes * SSH));
+  if (cache && cache.has(id)) { const n = info.passes; for (let i = 1; i <= n; i++) await onKdf(i, n); return cache.get(id); }
+  const keys = await deriveKeys(info.version, info.mode, secret, info.params, info.prfSalt, info.ops, info.memKib, onKdf);
+  if (cache) cache.set(id, keys);
+  return keys;
+}
+async function makeDecryptor(info, keys) {
+  const layers = await pullLayers(info, keys);
+  return { layers, passes: info.passes, chunk: info.chunk, mode: info.mode, ad: sodium.crypto_generichash(32, info.bytes) };
 }
 
 /* ---------- flux ---------- */
+// Nonce AES-GCM d'un bloc : numéro (7 o, petit-boutiste) ‖ 0 0 0 0 ‖ drapeau « dernier bloc ».
+function gcmIv(idx, last) {
+  const iv = new Uint8Array(12);
+  for (let b = 0, n = idx; b < 7; b++) { iv[b] = n % 256; n = Math.floor(n / 256); }
+  iv[11] = last ? 1 : 0;
+  return iv;
+}
 // read(off, len) -> Promise<Uint8Array> ; emit(Uint8Array) ; onData(doneBytes)
 async function encryptBody(enc, size, read, emit, onData) {
   const S = sodium, push = S.crypto_secretstream_xchacha20poly1305_push;
@@ -767,15 +881,15 @@ async function encryptBody(enc, size, read, emit, onData) {
     const want = Math.min(size - off, enc.chunk * BATCH);
     const buf = want > 0 ? await read(off, want) : new Uint8Array(0);
     if (buf.length !== want) throw new Error(T("Lecture du fichier incomplète."));
-    let p = 0;
-    do {
-      const piece = buf.subarray(p, Math.min(p + enc.chunk, buf.length));
-      p += enc.chunk; idx++;
-      const tag = idx === total ? TAG_FIN : TAG_MSG;
-      let data = piece;
-      for (let l = 0; l < enc.passes; l++) data = push(enc.states[l], data, enc.ad, tag);
-      emit(data);
-    } while (p < buf.length);
+    let pieces = [], p = 0;
+    do { pieces.push(buf.subarray(p, Math.min(p + enc.chunk, buf.length))); p += enc.chunk; } while (p < buf.length);
+    const first = idx; idx += pieces.length;
+    const isLast = (j) => first + j + 1 === total;
+    for (const l of enc.layers) {
+      if (l.aes) pieces = await Promise.all(pieces.map((d, j) => SUBTLE.encrypt({ name: "AES-GCM", iv: gcmIv(first + j, isLast(j)), additionalData: enc.ad }, l.aes, d).then((r) => new Uint8Array(r))));
+      else pieces = pieces.map((d, j) => push(l.state, d, enc.ad, isLast(j) ? TAG_FIN : TAG_MSG));
+    }
+    for (const d of pieces) emit(d);
     off += want;
     await onData(off);
   }
@@ -784,34 +898,42 @@ async function encryptBody(enc, size, read, emit, onData) {
 async function decryptBody(dec, start, size, read, emit, onData) {
   const S = sodium, pull = S.crypto_secretstream_xchacha20poly1305_pull;
   const TAG_FIN = S.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
-  const cchunk = dec.chunk + ABYTES * dec.passes;
+  const over = overheadOf(dec.layers);
+  const cchunk = dec.chunk + over;
   const bodyLen = size - start;
-  if (bodyLen < ABYTES * dec.passes) throw new UserError(T("Contenu tronqué ou endommagé."));
+  if (bodyLen < over) throw new UserError(T("Contenu tronqué ou endommagé."));
   const total = Math.ceil(bodyLen / cchunk);
+  const fail = (n) => new UserError(n === 1
+    ? (dec.mode === MODE_PASSKEY || dec.mode === MODE_UH ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.")
+       : T("Mot de passe incorrect, ou contenu modifié."))
+    : T("Le contenu a été modifié ou endommagé : déchiffrement interrompu."));
   let idx = 0, off = start;
   while (idx < total) {
     const want = Math.min(size - off, cchunk * BATCH);
     const buf = await read(off, want);
     if (buf.length !== want) throw new Error(T("Lecture du fichier incomplète."));
-    let p = 0;
-    while (p < buf.length) {
-      const piece = buf.subarray(p, Math.min(p + cchunk, buf.length));
-      p += cchunk;
-      const last = ++idx === total;
-      if (piece.length < ABYTES * dec.passes) throw new UserError(T("Contenu tronqué ou endommagé."));
-      let data = piece;
-      for (let l = dec.passes - 1; l >= 0; l--) {
-        let r = false;
-        try { r = pull(dec.states[l], data, dec.ad); } catch (e) { r = false; }
-        if (!r) throw new UserError(idx === 1
-          ? (dec.mode === MODE_PASSKEY || dec.mode === MODE_UH ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.")
-             : T("Mot de passe incorrect, ou contenu modifié."))
-          : T("Le contenu a été modifié ou endommagé : déchiffrement interrompu."));
-        if ((r.tag === TAG_FIN) !== last) throw new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
-        data = r.message;
+    let pieces = [];
+    for (let p = 0; p < buf.length; p += cchunk) pieces.push(buf.subarray(p, Math.min(p + cchunk, buf.length)));
+    if (pieces.some((d) => d.length < over)) throw new UserError(T("Contenu tronqué ou endommagé."));
+    const first = idx; idx += pieces.length;
+    const isLast = (j) => first + j + 1 === total;
+    for (let li = dec.layers.length - 1; li >= 0; li--) {
+      const l = dec.layers[li];
+      if (l.aes) {
+        pieces = await Promise.all(pieces.map((d, j) => SUBTLE.decrypt({ name: "AES-GCM", iv: gcmIv(first + j, isLast(j)), additionalData: dec.ad }, l.aes, d).then((r) => new Uint8Array(r), () => null)));
+        const bad = pieces.indexOf(null);
+        if (bad >= 0) throw fail(first + bad + 1);
+      } else {
+        pieces = pieces.map((d, j) => {
+          let r = false;
+          try { r = pull(l.state, d, dec.ad); } catch (e) { r = false; }
+          if (!r) throw fail(first + j + 1);
+          if ((r.tag === TAG_FIN) !== isLast(j)) throw new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
+          return r.message;
+        });
       }
-      emit(data);
     }
+    for (const d of pieces) emit(d);
     off += want;
     await onData(off - start);
   }
@@ -828,15 +950,79 @@ function makeSink() {
   };
 }
 
+/* ---------- archive .zip (sans compression : un contenu chiffré ne se compresse pas) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(crc, d) {
+  let c = ~crc;
+  for (let i = 0; i < d.length; i++) c = CRC_T[(c ^ d[i]) & 255] ^ (c >>> 8);
+  return ~c >>> 0;
+}
+function makeZip() {
+  const parts = [], central = [], used = new Set();
+  let off = 0;
+  const now = new Date();
+  const dosT = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosD = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const u64 = (v, o, x) => { v.setUint32(o, x % 4294967296, true); v.setUint32(o + 4, Math.floor(x / 4294967296), true); };
+  const BIG = 0xFFFFFFFF;
+  // Nom unique dans l'archive ; suffix (.enc) est ajouté après le numéro : « a (2).txt.enc ».
+  function unique(name, suffix) {
+    name = name.replace(/[\\/]/g, "_") || "fichier";
+    let n = name + suffix, i = 2;
+    const dot = name.lastIndexOf("."), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
+    while (used.has(n.toLowerCase())) n = base + " (" + i++ + ")" + ext + suffix;
+    used.add(n.toLowerCase());
+    return n;
+  }
+  return {
+    add(name, blob, crc, suffix) {
+      const nm = te.encode(unique(name, suffix || "")), size = blob.size, z64 = size >= BIG || off >= BIG;
+      const lh = new Uint8Array(30 + nm.length + (z64 ? 20 : 0)), v = new DataView(lh.buffer);
+      v.setUint32(0, 0x04034b50, true); v.setUint16(4, z64 ? 45 : 20, true); v.setUint16(6, 0x0800, true);
+      v.setUint16(10, dosT, true); v.setUint16(12, dosD, true); v.setUint32(14, crc, true);
+      v.setUint32(18, z64 ? BIG : size, true); v.setUint32(22, z64 ? BIG : size, true);
+      v.setUint16(26, nm.length, true); v.setUint16(28, z64 ? 20 : 0, true); lh.set(nm, 30);
+      if (z64) { const o = 30 + nm.length; v.setUint16(o, 1, true); v.setUint16(o + 2, 16, true); u64(v, o + 4, size); u64(v, o + 12, size); }
+      const ch = new Uint8Array(46 + nm.length + (z64 ? 28 : 0)), w = new DataView(ch.buffer);
+      w.setUint32(0, 0x02014b50, true); w.setUint16(4, z64 ? 45 : 20, true); w.setUint16(6, z64 ? 45 : 20, true); w.setUint16(8, 0x0800, true);
+      w.setUint16(12, dosT, true); w.setUint16(14, dosD, true); w.setUint32(16, crc, true);
+      w.setUint32(20, z64 ? BIG : size, true); w.setUint32(24, z64 ? BIG : size, true);
+      w.setUint16(28, nm.length, true); w.setUint16(30, z64 ? 28 : 0, true); w.setUint32(42, z64 ? BIG : off, true); ch.set(nm, 46);
+      if (z64) { const o = 46 + nm.length; w.setUint16(o, 1, true); w.setUint16(o + 2, 24, true); u64(w, o + 4, size); u64(w, o + 12, size); u64(w, o + 20, off); }
+      parts.push(lh, blob); central.push(ch);
+      off += lh.length + size;
+    },
+    blob() {
+      const cdSize = central.reduce((n, c) => n + c.length, 0), n = central.length;
+      const z64 = n >= 0xFFFF || off >= BIG || cdSize >= BIG;
+      const tail = [];
+      if (z64) {
+        const r = new Uint8Array(56 + 20), v = new DataView(r.buffer);
+        v.setUint32(0, 0x06064b50, true); u64(v, 4, 44); v.setUint16(12, 45, true); v.setUint16(14, 45, true);
+        u64(v, 24, n); u64(v, 32, n); u64(v, 40, cdSize); u64(v, 48, off);
+        v.setUint32(56, 0x07064b50, true); u64(v, 64, off + cdSize); v.setUint32(72, 1, true);
+        tail.push(r);
+      }
+      const e = new Uint8Array(22), v = new DataView(e.buffer);
+      v.setUint32(0, 0x06054b50, true);
+      v.setUint16(8, z64 ? 0xFFFF : n, true); v.setUint16(10, z64 ? 0xFFFF : n, true);
+      v.setUint32(12, z64 ? BIG : cdSize, true); v.setUint32(16, z64 ? BIG : off, true);
+      tail.push(e);
+      return new Blob([...parts, ...central, ...tail], { type: "application/zip" });
+    },
+  };
+}
+
 /* ---------- état de l'interface ---------- */
 const $ = (id) => document.getElementById(id);
 const st = {
-  kind: "file", step: 1, file: null, fileInfo: null, fileBad: false,
+  kind: "file", step: 1, file: null, files: [], fileInfo: null, fileBad: false, fileMixed: false, fileDiff: false,
   text: "", textInfo: null, textBad: false,
   method: "pw", pw: "", show: false, passes: 1, fileOld: false, textOld: false,
   prog: 0, err: "", out: null, outName: "", outText: "",
   enc: true, usedPasses: 1, usedMethod: "pw",
   pkSel: null, pkPending: null, pkBusy: false,
+  upgrade: false, fileNew: false, // upgrade : page « Mise à niveau des fichiers » (v1 → v2)
 };
 const HOST = location.hostname || T("ce site");
 const methodOf = (mode) => mode === MODE_PASSKEY || mode === MODE_UH ? "passkey" : "pw";
@@ -867,10 +1053,13 @@ function sniffText(t) {
   return parseHeader(b64uDecode(s.slice(4, 4 + L)));
 }
 function isEnc() {
+  if (st.upgrade) return false;
   return st.kind === "text" ? !st.textInfo && !st.textBad : !(st.file && /\.enc$/i.test(st.file.name));
 }
 function decInfo() { return st.kind === "text" ? st.textInfo : st.fileInfo; }
 function hasInput() { return st.kind === "text" ? st.text.trim().length > 0 : !!st.file; }
+const isMulti = () => st.kind === "file" && st.files.length > 1;
+const ENC_RE = /\.enc$/i;
 
 /* Entropie estimée du mot de passe (bits) : taille de l'alphabet utilisé × longueur,
    les répétitions et suites (aaa, abc, 123) comptent peu, les mots très courants presque rien. */
@@ -1203,18 +1392,19 @@ function celebrate(el, instant) {
 /* ---------- rendu ---------- */
 let lastStep = 1, lastKind = "file", lastMethod = "pw", lastShow = false, lastPasses = 1;
 const METHOD_ORDER = { pw: 0, passkey: 1 };
-/* Niveaux de sécurité affichés selon le nombre de passes (1 passe est déjà incassable : c'est un clin d'œil). */
+/* Niveaux de sécurité selon le nombre de passes. 1 passe est déjà incassable ; au-delà, deux gains réels :
+   la cascade XChaCha20 + AES-256-GCM (dès 2 passes) et, avec un mot de passe, ×n de travail par essai (clés en chaîne). */
 const TIERS = [
   [1, "⚡", "Éclair", "Déjà incassable (XChaCha20, 256 bits), optimisé pour la vitesse."],
-  [3, "🔐", "Cadenas renforcé", "Une couche en rab, presque sans attendre."],
-  [7, "🚪", "Porte blindée", "Les curieux restent sur le palier."],
-  [12, "🏦", "Coffre-fort de banque", "Plusieurs serrures, chacune avec sa propre clé."],
-  [20, "🏰", "Forteresse", "Remparts, douves et pont-levis relevé."],
-  [31, "🪖", "Base militaire", "Zone interdite, gardes armés à chaque entrée."],
-  [44, "🚀", "Silo à missiles", "Enterré sous des mètres de béton armé."],
-  [56, "🛰️", "Station orbitale", "Littéralement hors d'atteinte."],
+  [3, "🔐", "Cadenas renforcé", "Deux algorithmes en cascade : si l'un tombe un jour, l'autre tient."],
+  [7, "🚪", "Porte blindée", "Clés en chaîne : chaque serrure dépend de la précédente."],
+  [12, "🏦", "Coffre-fort de banque", "Chaque essai d'un pirate lui coûte une dizaine de calculs Argon2id d'affilée."],
+  [20, "🏰", "Forteresse", "Les fermes de calcul avancent au pas : impossible de paralléliser la chaîne."],
+  [31, "🪖", "Base militaire", "Une trentaine de serrures à forcer dans l'ordre, à chaque tentative."],
+  [44, "🚀", "Silo à missiles", "Même un mot de passe moyen devient un chantier de plusieurs vies."],
+  [56, "🛰️", "Station orbitale", "Littéralement hors d'atteinte, et toujours deux algorithmes en relais."],
   [63, "☢️", "Abri antiatomique", "Conçu pour encaisser l'impensable."],
-  [64, "🏔️", "Bunker nucléaire militaire", "Niveau maximal : même la fin du monde reste à la porte."],
+  [64, "🏔️", "Bunker nucléaire militaire", "Niveau maximal : 64 clés en chaîne, chaque essai coûte ×64 (+6 bits)."],
 ];
 const tierOf = (n) => TIERS.find((t) => n <= t[0]);
 let lastTier = null;
@@ -1227,9 +1417,19 @@ function render() {
   // En déchiffrement, la méthode est imposée par l'en-tête.
   if (!enc && info && st.method !== methodOf(info.mode)) st.method = methodOf(info.mode);
 
-  setT($("headline"), !inp
+  const up = st.upgrade;
+  vis($("upIntro"), up && st.step === 1);
+  vis($("tabs"), !up);
+  $("upBtn").setAttribute("aria-current", up ? "page" : "false");
+  $("upBtn").classList.toggle("tonal", up); $("upBtn").classList.toggle("ghost", !up);
+  setT($("subline"), up ? T("Tes anciens fichiers passent en version 2, sans changer de secret.") : T("Directement dans ton navigateur. Rien ne quitte ton appareil."));
+  setT($("dropTitle"), up ? T("Glisse tes anciens fichiers .enc ici") : T("Glisse un ou plusieurs fichiers ici"));
+  setT($("dropHint"), up ? T("Fichiers chiffrés avec la version 1 d'AllEncrypt. Plusieurs fichiers : résultat dans un .zip.") : T("Un fichier .enc sera déchiffré, tout autre fichier sera chiffré. Plusieurs fichiers : une seule clé pour tous, résultat dans un .zip."));
+  if (up) setT($("headline"), T("Mets à niveau tes fichiers."));
+  else setT($("headline"), !inp
     ? (isText ? T("Chiffre ou lis un message.") : T("Chiffre ou déchiffre tes fichiers."))
     : isText ? (enc ? T("Chiffre ton message.") : T("Déchiffre ton message."))
+             : isMulti() ? (enc ? T("Chiffre tes fichiers.") : T("Déchiffre tes fichiers."))
              : (enc ? T("Chiffre ton fichier.") : T("Déchiffre ton fichier.")));
 
   // indicateur d'étape
@@ -1256,13 +1456,23 @@ function render() {
   swapTo("kind", [$("filePane"), $("textPane")], isText ? $("textPane") : $("filePane"), { axis: "x", dir: isText ? 1 : -1 });
   lastKind = st.kind;
   swapTo("file", [$("drop"), $("fileCard")], st.file ? $("fileCard") : $("drop"), { axis: "y", dir: st.file ? 1 : -1 });
+  const multi = isMulti();
   if (st.file) {
-    $("fileName").textContent = st.file.name;
-    $("fileSize").textContent = fmtSize(st.file.size);
+    $("fileName").textContent = multi ? T("{n} fichiers", { n: st.files.length }) : st.file.name;
+    $("fileSize").textContent = fmtSize(st.files.reduce((n, it) => n + it.file.size, 0)) + (multi ? " · .zip" : "");
     const mb = $("modeBadge");
     mb.className = "badge" + (st.fileBad ? " bad" : !enc ? " strong" : "");
-    setT(mb, st.fileOld ? T("Clé publique : mode retiré") : st.fileBad ? T("Fichier .enc illisible") : enc ? T("Sera chiffré") : T("Sera déchiffré"));
+    setT(mb, st.fileOld ? T("Clé publique : mode retiré")
+      : st.fileNew ? T("Pas un fichier v1")
+      : st.upgrade && !st.fileBad ? (multi ? T("Seront mis à niveau") : T("Sera mis à niveau"))
+      : st.fileMixed ? T("Mélange .enc et autres")
+      : st.fileDiff ? T("Secrets différents")
+      : st.fileBad ? (multi ? T("Fichier .enc illisible dans la liste") : T("Fichier .enc illisible"))
+      : enc ? (multi ? T("Seront chiffrés") : T("Sera chiffré")) : (multi ? T("Seront déchiffrés") : T("Sera déchiffré")));
+    $("clearFile").setAttribute("aria-label", multi ? T("Retirer tous les fichiers") : T("Retirer le fichier"));
   }
+  renderFileList(multi);
+  vis($("fileExtra"), !!st.file);
   const hasText = st.text.trim().length > 0;
   swapTo("textHint", [$("textBadge"), $("textHint")], hasText ? $("textBadge") : $("textHint"), { axis: "y" });
   $("textBadge").className = "badge" + (st.textBad ? " bad" : st.textInfo ? " strong" : "");
@@ -1341,7 +1551,9 @@ function render() {
 
   // passes
   $("passesPane").hidden = !enc; $("decNote").hidden = enc;
-  if (!enc && info) $("decNote").textContent = T("Le nombre de passes (×{n}) est lu dans l'en-tête : rien à régler.", { n: info.passes });
+  if (!enc && info) $("decNote").textContent = up
+    ? T("Mise à niveau v1 → v2 : même secret, mêmes passes (×{n}), avec clés en chaîne et cascade d'algorithmes.", { n: info.passes })
+    : T("Le nombre de passes (×{n}) est lu dans l'en-tête : rien à régler.", { n: info.passes });
   $("passesVal").textContent = tierOf(st.passes)[1] + " ×" + st.passes;
   if (st.passes !== lastPasses) { bump($("passesVal")); lastPasses = st.passes; }
   const pct = ((st.passes - 1) / 63 * 100).toFixed(1);
@@ -1355,6 +1567,11 @@ function render() {
     if (lastTier && !RM.matches && onScreen(te_)) te_.animate([{ transform: "scale(.3) rotate(-25deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: SPRING });
   }
   $("tier").dataset.level = String(TIERS.indexOf(tier));
+  const n = st.passes;
+  $("tierKey").textContent = st.method === "passkey" ? T("🔑 Passkey : secret aléatoire de 256 bits, impossible à deviner.")
+    : n === 1 ? T("🔑 Mot de passe : 1 calcul Argon2id par essai pour un pirate.")
+    : T("🔑 Mot de passe : ×{n} de travail par essai pour un pirate (≈ +{b} bits).", { n, b: (Math.round(Math.log2(n) * 10) / 10).toLocaleString(LANG) });
+  $("tierAlg").textContent = n === 1 ? T("🔀 Un seul algorithme : XChaCha20-Poly1305.") : T("🔀 Cascade XChaCha20 + AES-256-GCM : un algorithme cassé ne suffit pas.");
   lastTier = tier;
 
   // erreur
@@ -1363,15 +1580,20 @@ function render() {
   $("pwTf").classList.toggle("bad", !!st.err && st.method === "pw");
   $("start").disabled = st.pkBusy || (isPk ? (enc ? !st.pkSel : !pkOk)
     : st.pw.length === 0);
-  setT($("actionLabel"), enc ? T("Chiffrer") : isPk ? T("Déverrouiller") : T("Déchiffrer"));
+  setT($("actionLabel"), up ? T("Mettre à niveau") : enc ? T("Chiffrer") : isPk ? T("Déverrouiller") : T("Déchiffrer"));
 
   // étape 4 (rempli avant son apparition)
   if (st.step === 4) {
-    $("doneTitle").textContent = isText ? (st.enc ? T("Message chiffré") : T("Message déchiffré")) : (st.enc ? T("Fichier chiffré") : T("Fichier déchiffré"));
+    $("doneTitle").textContent = isText ? (st.enc ? T("Message chiffré") : T("Message déchiffré"))
+      : st.outUp ? (st.outCount > 1 ? T("Fichiers mis à niveau") : T("Fichier mis à niveau"))
+      : st.outCount > 1 ? (st.enc ? T("Fichiers chiffrés") : T("Fichiers déchiffrés"))
+      : (st.enc ? T("Fichier chiffré") : T("Fichier déchiffré"));
     $("outName").hidden = isText; $("outName").textContent = st.outName;
     $("doneSub").textContent = st.enc
       ? (st.usedPasses === 1 ? T("1 passe de chiffrement") : T("{n} passes de chiffrement", { n: st.usedPasses }))
       : (st.usedPasses === 1 ? T("1 couche retirée") : T("{n} couches retirées", { n: st.usedPasses }));
+    if (st.outUp) $("doneSub").textContent = T("Version 2 · {n} passes", { n: st.usedPasses });
+    if (!isText && st.outCount > 1) $("doneSub").textContent = T("{n} fichiers dans une archive .zip", { n: st.outCount }) + " · " + $("doneSub").textContent;
     $("outText").hidden = !isText;
     $("outText").textContent = st.outText;
     $("outText").classList.toggle("mono", isText && st.enc);
@@ -1383,27 +1605,69 @@ function render() {
           ? (isText ? T("Envoie le message chiffré où tu veux, et le mot de passe par un autre canal.") : T("Partage le mot de passe par un autre canal que le fichier."))
           : (isText ? T("Seul le détenteur de la clé privée pourra lire ce message.") : T("Seul le détenteur de la clé privée pourra ouvrir ce fichier.")))
       : "";
-    $("tip").hidden = !tip; $("tip").textContent = tip;
+    const tip2 = st.outUp ? T("Rien ne change pour déchiffrer : même mot de passe ou même passkey. Une fois la nouvelle version vérifiée, tu peux supprimer l'ancienne.") : tip;
+    $("tip").hidden = !tip2; $("tip").textContent = tip2;
     $("download").hidden = isText; $("copy").hidden = !isText;
   }
 }
 
 /* ---------- actions ---------- */
-async function pickFile(f) {
-  if (!f) return;
-  st.file = f; st.fileInfo = null; st.fileBad = false; st.fileOld = false; st.err = "";
-  if (/\.enc$/i.test(f.name)) {
-    try {
-      const head = new Uint8Array(await f.slice(0, maxHeaderLen).arrayBuffer());
-      st.fileInfo = parseHeader(head);
-    } catch (e) { st.fileInfo = null; }
-    st.fileOld = isOldMode(st.fileInfo);
-    st.fileBad = !st.fileInfo || st.fileOld;
-    if (st.fileInfo) st.method = methodOf(st.fileInfo.mode);
+async function pickFiles(list, append) {
+  const add = Array.from(list || []);
+  if (!add.length) return;
+  const items = append ? st.files.slice() : [];
+  for (const f of add) {
+    const it = { file: f, info: null, bad: false, old: false };
+    if (ENC_RE.test(f.name)) {
+      try { it.info = parseHeader(new Uint8Array(await f.slice(0, maxHeaderLen).arrayBuffer())); } catch (e) { it.info = null; }
+      it.old = isOldMode(it.info);
+      it.bad = !it.info || it.old;
+    }
+    items.push(it);
+  }
+  setFiles(items, true);
+}
+const sameBytes = (a, b) => !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
+// Plusieurs fichiers : tous à chiffrer, ou tous des .enc déchiffrables avec le même secret.
+function setFiles(items, notify) {
+  st.files = items; st.file = items.length ? items[0].file : null; st.err = "";
+  const encs = items.filter((it) => ENC_RE.test(it.file.name));
+  const infos = encs.map((it) => it.info).filter((x) => x && !isOldMode(x));
+  const ref = infos[0] || null;
+  st.fileInfo = ref;
+  st.fileOld = items.some((it) => it.old);
+  st.fileMixed = encs.length > 0 && encs.length < items.length;
+  st.fileDiff = !!ref && infos.some((x) => x.mode !== ref.mode || (x.mode !== MODE_PW && (!sameBytes(x.credId, ref.credId) || (x.mode === MODE_PASSKEY && !sameBytes(x.prfSalt, ref.prfSalt)))));
+  st.fileNew = st.upgrade && items.length > 0 && (encs.length < items.length || infos.some((x) => x.version !== 1));
+  st.fileBad = items.some((it) => it.bad) || st.fileMixed || st.fileDiff || st.fileNew;
+  if (ref) st.method = methodOf(ref.mode);
+  if (notify) {
     if (st.fileOld) toast(T(PUBKEY_GONE));
+    else if (st.fileNew) toast(T("Seuls les fichiers .enc de l'ancienne version (v1) peuvent être mis à niveau."));
+    else if (st.fileMixed) toast(T("Choisis uniquement des fichiers à chiffrer, ou uniquement des fichiers .enc à déchiffrer."));
+    else if (st.fileDiff) toast(T("Ces fichiers .enc n'ont pas été chiffrés avec le même mot de passe ou la même passkey : déchiffre-les séparément."));
     else if (st.fileBad) toast(T("Ce fichier .enc n'a pas été créé par AllEncrypt (ou il est endommagé)."));
   }
   render();
+}
+function renderFileList(multi) {
+  const ul = $("fileList");
+  ul.hidden = !multi;
+  if (!multi) { ul.textContent = ""; return; }
+  const key = st.files.map((it) => it.file.name + "\u0000" + it.file.size + "\u0000" + it.bad).join("\u0001");
+  if (ul.dataset.key === key) return;
+  ul.dataset.key = key; ul.textContent = "";
+  st.files.forEach((it, i) => {
+    const li = document.createElement("li");
+    if (it.bad) li.className = "bad";
+    const n = document.createElement("span"); n.className = "fn"; n.textContent = it.file.name; n.title = it.file.name;
+    const z = document.createElement("span"); z.className = "fs"; z.textContent = fmtSize(it.file.size);
+    const b = document.createElement("button"); b.className = "btn ghost icon-btn"; b.style.cssText = "width:36px;height:36px";
+    b.setAttribute("aria-label", T("Retirer {name}", { name: it.file.name }));
+    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    b.onclick = () => { setFiles(st.files.filter((x, j) => j !== i)); focusLater(st.file ? $("fileList").querySelector("button") || $("clearFile") : $("fileInput")); };
+    li.append(n, z, b); ul.append(li);
+  });
 }
 function setText(v) {
   st.text = v; st.textInfo = sniffText(v); st.textBad = !st.textInfo && looksEncText(v);
@@ -1436,8 +1700,10 @@ async function run() {
     st.pkBusy = false;
   }
   st.err = ""; st.prog = 0; st.step = 3;
-  $("workingLabel").textContent = enc ? T("Chiffrement en cours…") : T("Déchiffrement en cours…");
-  $("inputName").textContent = isText ? T("Message de {n} caractères", { n: nf(st.text.trim().length) }) : st.file.name;
+  const up = st.upgrade && !isText;
+  $("workingLabel").textContent = up ? T("Mise à niveau en cours…") : enc ? T("Chiffrement en cours…") : T("Déchiffrement en cours…");
+  $("inputName").textContent = isText ? T("Message de {n} caractères", { n: nf(st.text.trim().length) })
+    : isMulti() ? T("{n} fichiers · {size}", { n: st.files.length, size: fmtSize(st.files.reduce((n, it) => n + it.file.size, 0)) }) : st.file.name;
   setProgress(0, T("Préparation…"));
   render();
   focusLater($("s3"));
@@ -1446,7 +1712,8 @@ async function run() {
 
   try {
     await sodiumReady;
-    let size, read, start = 0, info = null;
+    // Un « travail » par contenu : le message, ou chaque fichier.
+    const jobs = [];
     if (isText) {
       let bytes;
       if (enc) bytes = te.encode(st.text);
@@ -1454,65 +1721,120 @@ async function run() {
         bytes = b64uDecode(st.text.replace(/\s+/g, "").slice(4));
         if (!bytes) throw new UserError(T("Message chiffré invalide (caractères inattendus)."));
       }
-      size = bytes.length;
-      read = async (o, n) => bytes.subarray(o, o + n);
+      jobs.push({ name: "", size: bytes.length, read: async (o, n) => bytes.subarray(o, o + n), start: 0 });
     } else {
-      const f = st.file;
-      size = f.size;
-      read = async (o, n) => new Uint8Array(await f.slice(o, o + n).arrayBuffer());
+      for (const it of st.files) {
+        const f = it.file;
+        jobs.push({ name: f.name, size: f.size, read: async (o, n) => new Uint8Array(await f.slice(o, o + n).arrayBuffer()), start: 0 });
+      }
     }
+    const multi = jobs.length > 1;
+    const named = (j, m) => (multi ? T("{name} : {m}", { name: j.name, m }) : m);
     if (!enc) {
-      info = parseHeader(await read(0, Math.min(size, maxHeaderLen)));
-      if (!info) throw new UserError(T("En-tête illisible : ce contenu n'a pas été créé par AllEncrypt ou il est endommagé."));
-      start = info.len;
+      for (const j of jobs) {
+        j.info = parseHeader(await j.read(0, Math.min(j.size, maxHeaderLen)));
+        if (!j.info) throw new UserError(named(j, T("En-tête illisible : ce contenu n'a pas été créé par AllEncrypt ou il est endommagé.")));
+        j.start = j.info.len;
+      }
     }
 
-    const passes = enc ? st.passes : info.passes;
+    const passes = enc ? st.passes : Math.max(...jobs.map((j) => j.info.passes));
+    const upKey = (j) => j.info.passes + ":" + (j.info.prfSalt ? b64uEncode(j.info.prfSalt) : "");
+    const derivs = enc ? 1 : new Set(jobs.map((j) => b64uEncode(j.info.bytes.subarray(0, j.info.len - j.info.passes * SSH)))).size
+      + (up ? new Set(jobs.map(upKey)).size : 0);
     const usesArgon = method === "pw";
-    const kdfW = usesArgon ? passes * 0.35 : 0.02;
-    const dataW = Math.max(0.05, (size * passes) / 250e6);
+    const kdfW = usesArgon ? passes * 0.35 * derivs : 0.02;
+    const dataTotal = Math.max(1, jobs.reduce((n, j) => n + j.size - j.start, 0) * (up ? 2 : 1));
+    const dataW = Math.max(0.05, (dataTotal * passes) / 250e6);
     const totalW = kdfW + dataW;
-    const dataTotal = Math.max(1, size - start);
-    let lastUi = 0;
+    let lastUi = 0, kdfDone = 0, dataBase = 0, cur = 0;
 
     const onKdf = async (i, n) => {
-      setProgress((kdfW * i / n) / totalW, T(usesArgon ? "Clé de la passe {i} sur {n}" : "Clé de la couche {i} sur {n}", { i, n }));
+      setProgress((kdfW * (kdfDone + i / n) / derivs) / totalW, T(usesArgon ? "Clé de la passe {i} sur {n}" : "Clé de la couche {i} sur {n}", { i, n }));
+      if (i === n) kdfDone++;
       if (usesArgon || i === n) await frame();
     };
-    const onData = async (done) => {
+    const onData = async (d) => {
+      const done = dataBase + d;
       const now = performance.now();
       if (now - lastUi > 60 || done >= dataTotal) {
         lastUi = now;
         setProgress((kdfW + dataW * Math.min(1, done / dataTotal)) / totalW,
-          passes === 1 ? T("Passe 1 sur 1") : T("Couches 1 à {n} · {done} / {total}", { n: passes, done: fmtSize(Math.min(done, dataTotal)), total: fmtSize(dataTotal) }));
+          multi ? T("Fichier {i} sur {n} · {done} / {total}", { i: cur + 1, n: jobs.length, done: fmtSize(Math.min(done, dataTotal)), total: fmtSize(dataTotal) })
+          : passes === 1 ? T("Passe 1 sur 1") : T("Couches 1 à {n} · {done} / {total}", { n: passes, done: fmtSize(Math.min(done, dataTotal)), total: fmtSize(dataTotal) }));
         await frame();
       }
     };
 
-    const sink = makeSink();
-    if (enc) {
-      const e = await makeEncryptor(method, secret, passes, onKdf);
-      sink.emit(e.header);
-      await encryptBody(e, size, read, (d) => sink.emit(d), onData);
-    } else {
-      const d = await makeDecryptor(info, method, secret, onKdf);
-      d.mode = info.mode;
-      await decryptBody(d, start, size, read, (x) => sink.emit(x), onData);
+    const zip = multi ? makeZip() : null;
+    let ks = null, out = null;
+    const cache = new Map(), upSets = new Map();
+    try {
+      if (enc) ks = await makeKeySet(method, secret, passes, onKdf);
+      for (cur = 0; cur < jobs.length; cur++) {
+        const j = jobs[cur], sink = makeSink();
+        let crc = 0;
+        const emit = multi ? (d) => { crc = crc32(crc, d); sink.emit(d); } : (d) => sink.emit(d);
+        try {
+          if (enc) {
+            const e = await makeEncryptor(ks);
+            emit(e.header);
+            await encryptBody(e, j.size, j.read, emit, onData);
+          } else if (up) {
+            // v1 → v2 : déchiffre vers un Blob local, puis rechiffre avec le même secret et le même nombre de passes.
+            const keys = await decryptKeys(j.info, method, secret, onKdf, cache);
+            const d = await makeDecryptor(j.info, keys);
+            const tmp = makeSink();
+            await decryptBody(d, j.start, j.size, j.read, (x) => tmp.emit(x), onData);
+            dataBase += j.size - j.start;
+            const plain = tmp.blob();
+            let ksu = upSets.get(upKey(j));
+            if (!ksu) {
+              const sec = method === "pw" ? secret : { kind: j.info.mode === MODE_UH ? "uh" : "prf", key: secret.key, prfSalt: j.info.prfSalt, credId: j.info.credId };
+              ksu = await makeKeySet(method, sec, j.info.passes, onKdf);
+              upSets.set(upKey(j), ksu);
+            }
+            const e = await makeEncryptor(ksu);
+            emit(e.header);
+            await encryptBody(e, plain.size, async (o, n) => new Uint8Array(await plain.slice(o, o + n).arrayBuffer()), emit, onData);
+            dataBase -= j.size - j.start; dataBase += plain.size;
+          } else {
+            const keys = await decryptKeys(j.info, method, secret, onKdf, cache);
+            const d = await makeDecryptor(j.info, keys);
+            await decryptBody(d, j.start, j.size, j.read, emit, onData);
+          }
+        } catch (e) {
+          if (multi && e instanceof UserError) throw new UserError(named(j, e.message));
+          throw e;
+        }
+        dataBase += j.size - j.start;
+        const outName = enc ? j.name : up ? j.name.replace(ENC_RE, "") : (j.name.replace(ENC_RE, "") || T("fichier"));
+        const sfx = enc || up ? ".enc" : "";
+        if (multi) zip.add(outName, sink.blob(), crc, sfx);
+        else out = { blob: sink.blob(), name: outName + sfx };
+      }
+    } finally {
+      wipeKeys(ks);
+      for (const k of upSets.values()) wipeKeys(k);
+      for (const k of cache.values()) wipeKeys({ keys: k });
     }
     setProgress(1, passes === 1 ? T("Passe 1 sur 1") : T("{n} passes sur {n}", { n: passes }));
 
-    st.enc = enc; st.usedPasses = passes; st.usedMethod = method;
+    st.enc = enc; st.usedPasses = passes; st.usedMethod = method; st.outCount = jobs.length; st.outUp = up;
     if (method === "passkey") { if (enc) clearPasskey(); else if (secret && secret.key) secret.key.fill(0); }
     if (isText) {
-      const out = new Uint8Array(await sink.blob().arrayBuffer());
-      if (enc) st.outText = "AE1:" + b64uEncode(out);
+      const bytes = new Uint8Array(await out.blob.arrayBuffer());
+      if (enc) st.outText = "AE1:" + b64uEncode(bytes);
       else {
-        try { st.outText = new TextDecoder("utf-8", { fatal: true }).decode(out); }
+        try { st.outText = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
         catch (e) { throw new UserError(T("Le message déchiffré n'est pas du texte lisible.")); }
       }
+    } else if (multi) {
+      st.outName = (up ? T("fichiers-v2") : enc ? T("fichiers-chiffres") : T("fichiers-dechiffres")) + ".zip";
+      st.out = zip.blob();
     } else {
-      st.outName = enc ? st.file.name + ".enc" : (st.file.name.replace(/\.enc$/i, "") || T("fichier"));
-      st.out = sink.blob();
+      st.outName = out.name;
+      st.out = out.blob;
     }
     if (!RM.matches) await settle($("ring").animate([{ strokeWidth: 10 }, { strokeWidth: 14 }, { strokeWidth: 10 }], { duration: 420, easing: E_OUT }));
     st.step = 4;
@@ -1552,11 +1874,11 @@ function stepProgress() {
 function restart() {
   clearPasskey();
   Object.assign(st, {
-    step: 1, file: null, fileInfo: null, fileBad: false, text: "", textInfo: null,
+    step: 1, file: null, files: [], fileInfo: null, fileBad: false, fileMixed: false, fileDiff: false, fileNew: false, outCount: 1, outUp: false, text: "", textInfo: null,
     pw: "", show: false, passes: 1, prog: 0, err: "", textBad: false, fileOld: false, textOld: false,
     out: null, outName: "", outText: "", method: "pw",
   });
-  $("fileInput").value = ""; $("msg").value = ""; $("pw").value = ""; $("passes").value = "1";
+  $("fileInput").value = ""; $("fileInputAdd").value = ""; $("msg").value = ""; $("pw").value = ""; $("passes").value = "1";
   render();
 }
 
@@ -1597,15 +1919,28 @@ $("tabFile").parentElement.addEventListener("keydown", (e) => {
 const drop = $("drop");
 drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("drag"); });
 drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
-drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("drag"); pickFile(e.dataTransfer && e.dataTransfer.files[0]); });
+drop.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove("drag"); pickFiles(e.dataTransfer && e.dataTransfer.files); });
 // Empêche le navigateur d'ouvrir un fichier lâché à côté de la zone.
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => {
   e.preventDefault();
-  if (st.step === 1 && st.kind === "file" && !st.file && e.dataTransfer && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]);
+  if (st.step === 1 && st.kind === "file" && e.dataTransfer && e.dataTransfer.files.length) pickFiles(e.dataTransfer.files, !!st.file);
 });
-$("fileInput").onchange = (e) => pickFile(e.target.files[0]);
-$("clearFile").onclick = () => { st.file = null; st.fileInfo = null; st.fileBad = false; st.fileOld = false; $("fileInput").value = ""; render(); focusLater($("fileInput")); };
+$("fileInput").onchange = (e) => pickFiles(e.target.files);
+/* Page « Mise à niveau des fichiers » : #upgrade dans l'adresse. */
+function syncRoute() {
+  const up = location.hash === "#upgrade";
+  if (up === st.upgrade) return;
+  if (busy) { history.replaceState(null, "", st.upgrade ? "#upgrade" : location.pathname + location.search); return; }
+  st.upgrade = up;
+  if (up) st.kind = "file";
+  restart();
+  focusLater(up ? $("fileInput") : $("upBtn"));
+}
+window.addEventListener("hashchange", syncRoute);
+$("upLeave").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); syncRoute(); };
+$("fileInputAdd").onchange = (e) => { pickFiles(e.target.files, true); e.target.value = ""; };
+$("clearFile").onclick = () => { $("fileInput").value = ""; setFiles([]); focusLater($("fileInput")); };
 
 $("msg").addEventListener("input", (e) => setText(e.target.value));
 
@@ -1756,14 +2091,14 @@ async function receiveShare() {
     const metaRes = await c.match("share-meta");
     if (!metaRes) { toast(T("Le partage n'a pas pu être reçu.")); return; }
     const meta = await metaRes.json();
-    if (meta.file) {
-      const fr = await c.match("share-file");
-      if (fr) {
-        const blob = await fr.blob();
-        st.kind = "file";
-        await pickFile(new File([blob], meta.file.name || T("fichier"), { type: meta.file.type || "" }));
-        if (meta.count > 1) toast(T("Seul le premier fichier partagé a été chargé."));
+    const list = meta.files || (meta.file ? [meta.file] : []);
+    if (list.length) {
+      const got = [];
+      for (let i = 0; i < list.length; i++) {
+        const fr = (await c.match("share-file-" + i)) || (i === 0 && await c.match("share-file"));
+        if (fr) got.push(new File([await fr.blob()], list[i].name || T("fichier"), { type: list[i].type || "" }));
       }
+      if (got.length) { st.kind = "file"; await pickFiles(got); }
     } else if (meta.text) {
       st.kind = "text"; $("msg").value = meta.text; setText(meta.text);
     }
@@ -1775,6 +2110,7 @@ async function receiveShare() {
 }
 receiveShare();
 render();
+syncRoute();
 requestAnimationFrame(() => placeIndicator(false));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeIndicator(false));
 </script>

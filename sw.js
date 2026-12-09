@@ -1,7 +1,7 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v7";
+const VERSION = "allencrypt-v8";
 const SHARE_CACHE = "allencrypt-share";
 const FONT_CACHE = "allencrypt-fonts";
 const SHELL = [
@@ -45,9 +45,11 @@ async function handleShare(request) {
     await caches.delete(SHARE_CACHE);
     const c = await caches.open(SHARE_CACHE);
     if (files.length) {
-      const f = files[0];
-      await c.put("share-meta", new Response(JSON.stringify({ file: { name: f.name, type: f.type }, count: files.length }), { headers: { "Content-Type": "application/json" } }));
-      await c.put("share-file", new Response(f, { headers: { "Content-Type": f.type || "application/octet-stream" } }));
+      const list = files.map((f) => ({ name: f.name, type: f.type }));
+      for (let i = 0; i < files.length; i++) {
+        await c.put("share-file-" + i, new Response(files[i], { headers: { "Content-Type": files[i].type || "application/octet-stream" } }));
+      }
+      await c.put("share-meta", new Response(JSON.stringify({ files: list }), { headers: { "Content-Type": "application/json" } }));
     } else if (text) {
       await c.put("share-meta", new Response(JSON.stringify({ text }), { headers: { "Content-Type": "application/json" } }));
     }

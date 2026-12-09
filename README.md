@@ -3,12 +3,18 @@
 Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'est envoyé à un serveur.
 
 - **Fichier** : un `.enc` est déchiffré, tout autre fichier est chiffré (traitement par blocs de 64 Kio).
+- **Plusieurs fichiers** : sélectionne ou glisse-en plusieurs ; une seule clé pour tous (une seule dérivation),
+  et le résultat est téléchargé dans un `.zip` (sans compression, ZIP64 au‑delà de 4 Gio).
 - **Message** : le résultat chiffré est un texte copiable `AE1:<base64url>`, reconnu automatiquement.
-- **Passes** : 1 à 64 couches XChaCha20‑Poly1305 (libsodium `secretstream`), chacune avec sa propre clé,
-  avec un niveau affiché pour le fun (⚡ Éclair → 🏔️ Bunker nucléaire militaire). Une seule passe est déjà incassable.
-- **Mot de passe** : Argon2id (64 Mio, 3 itérations), un sel distinct par passe. La force estimée est affichée
-  en bits, avec un emoji et un verdict.
-- **Uniquement de la cryptographie symétrique 256 bits** (XChaCha20‑Poly1305, Argon2id, BLAKE2b) : pas de
+- **Passes** : 1 à 64 couches, chacune avec sa propre clé, en **cascade** XChaCha20‑Poly1305 (libsodium
+  `secretstream`) / AES‑256‑GCM (WebCrypto) : si l'un des deux algorithmes était cassé, l'autre protège encore.
+  Un niveau est affiché (⚡ Éclair → 🏔️ Bunker nucléaire militaire) avec le gain réel. Une seule passe est déjà incassable.
+- **Mot de passe** : Argon2id (64 Mio, 3 itérations), un sel distinct par passe, **clés en chaîne** : chaque clé
+  dépend de la précédente, donc chaque essai d'un attaquant coûte *n* Argon2id d'affilée (×64 ≈ +6 bits à 64 passes).
+  La force estimée est affichée en bits, avec un emoji et un verdict.
+- **Mise à niveau des fichiers** (`#upgrade`) : transforme des fichiers v1 en v2, avec le même secret et le même
+  nombre de passes. Les fichiers v1 restent de toute façon déchiffrables.
+- **Uniquement de la cryptographie symétrique 256 bits** (XChaCha20‑Poly1305, AES‑256‑GCM, Argon2id, BLAKE2b) : pas de
   courbe elliptique ni de RSA, donc non concerné par les attaques annoncées sur P‑256, et prêt pour le quantique.
   Le chiffrement par clé publique (modes 2 et 4) a été retiré : ces fichiers sont reconnus mais plus déchiffrés.
 - **Passkey** : crée une passkey ou utilise une passkey AllEncrypt existante ; la même passkey est demandée
@@ -37,14 +43,14 @@ Le site est statique : `index.html`, `i18n.js`, `sw.js`, `manifest.webmanifest`,
 | Octets | Contenu |
 |---|---|
 | 0–2 | `AE1` |
-| 3 | version (1) |
+| 3 | version : 2 (actuelle) ou 1 (toujours déchiffrée) |
 | 4 | mode : 1 = mot de passe, 3 = passkey (PRF), 5 = passkey (secret `user.id`) ; 2 et 4 = clé publique (retirés) |
 | 5 | nombre de passes (1–64) |
 | 6–9 | taille de bloc (u32 LE, 65536) |
 | mode 1 | opslimit (u32), memlimit en Kio (u32), puis 16 o de sel par passe |
 | mode 3 | sel PRF (32 o), longueur de l'identifiant de passkey (u16), identifiant, puis 16 o de sel par passe |
 | mode 5 | comme le mode 3 ; les 32 premiers octets sont un sel de fichier |
-| puis | 24 o d'en‑tête `secretstream` par passe |
+| puis | 24 o par passe : en‑tête `secretstream` (couche XChaCha20) ou graine AES (couche AES‑256‑GCM, v2) |
 
 Mode 3 : clé de la passe *i* = BLAKE2b‑256(clé = sortie PRF de la passkey, `AllEncrypt-AE1-passkey-v1` ‖ sel*ᵢ*).
 
@@ -52,3 +58,12 @@ Mode 5 : clé de la passe *i* = BLAKE2b‑256(clé = `userHandle` de la passkey,
 
 Corps : chaque bloc traverse les couches 1 → n (+17 o par couche), données associées = BLAKE2b‑256 de l'en‑tête,
 `TAG_FINAL` sur le dernier bloc (détection de troncature).
+
+### Version 2
+
+- Mot de passe : *c*₁ = Argon2id(mdp, sel₁), *c*ᵢ = Argon2id(mdp ‖ *c*ᵢ₋₁, selᵢ) ; passkey : matière de la couche *i*
+  calculée comme en version 1.
+- Clé de la couche *i* = BLAKE2b‑256(clé = *c*ᵢ, `AllEncrypt-AE2-layer` ‖ *i* ‖ algoᵢ).
+- 1re, 3e, 5e… couche : XChaCha20‑Poly1305 `secretstream` ; 2e, 4e… couche : AES‑256‑GCM avec
+  sous‑clé = BLAKE2b‑256(clé = clé de couche, graine de 24 o), nonce = n° de bloc (7 o LE) ‖ 0⁴ ‖ drapeau « dernier bloc »,
+  +16 o par bloc. Mêmes données associées.
