@@ -1,7 +1,7 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v2";
+const VERSION = "allencrypt-v3";
 const SHARE_CACHE = "allencrypt-share";
 const FONT_CACHE = "allencrypt-fonts";
 const SHELL = [
@@ -28,7 +28,8 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keep = new Set([VERSION, SHARE_CACHE, FONT_CACHE]);
-    for (const k of await caches.keys()) if (!keep.has(k)) await caches.delete(k);
+    // Le cache est partagé par tous les sites de <compte>.github.io : on ne touche qu'aux nôtres.
+    for (const k of await caches.keys()) if (k.startsWith("allencrypt-") && !keep.has(k)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -40,36 +41,42 @@ async function handleShare(request) {
     const form = await request.formData();
     const files = form.getAll("file").filter((f) => f && typeof f === "object" && "size" in f && (f.size > 0 || f.name));
     const text = [form.get("text"), form.get("url"), form.get("title")].find((v) => typeof v === "string" && v.trim()) || "";
+    await caches.delete(SHARE_CACHE);
     const c = await caches.open(SHARE_CACHE);
     if (files.length) {
       const f = files[0];
-      await c.put("share-file", new Response(f, { headers: { "Content-Type": f.type || "application/octet-stream" } }));
       await c.put("share-meta", new Response(JSON.stringify({ file: { name: f.name, type: f.type }, count: files.length }), { headers: { "Content-Type": "application/json" } }));
+      await c.put("share-file", new Response(f, { headers: { "Content-Type": f.type || "application/octet-stream" } }));
     } else if (text) {
       await c.put("share-meta", new Response(JSON.stringify({ text }), { headers: { "Content-Type": "application/json" } }));
     }
     return Response.redirect(new URL("./?share=1", scopeUrl).href, 303);
   } catch (e) {
+    await caches.delete(SHARE_CACHE).catch(() => {});
     return Response.redirect(new URL("./?share=error", scopeUrl).href, 303);
   }
 }
 
-// Réseau d'abord (3 s max) pour la page, afin de recevoir vite les mises à jour ; cache sinon.
+// Page de l'application : réseau d'abord (3 s max) pour recevoir vite les mises à jour ; cache sinon.
 async function networkFirst(request, cacheKey) {
   const cache = await caches.open(VERSION);
+  let timer;
   try {
     const res = await Promise.race([
       fetch(request),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000)),
+      new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("timeout")), 3000); }),
     ]);
-    if (res && res.ok) cache.put(cacheKey, res.clone());
-    return res;
+    const html = (res.headers.get("content-type") || "").includes("text/html");
+    if (res.ok && html) { cache.put(cacheKey, res.clone()); return res; }
+    const hit = await cache.match(cacheKey);
+    return hit || res;
   } catch (e) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
     throw e;
-  }
+  } finally { clearTimeout(timer); }
 }
+const isShell = (url) => url.pathname === scopeUrl.pathname || url.pathname === scopeUrl.pathname + "index.html";
 
 // Cache d'abord, rafraîchi en arrière-plan.
 async function staleWhileRevalidate(request, cacheName) {
@@ -92,9 +99,10 @@ self.addEventListener("fetch", (event) => {
   }
   if (req.method !== "GET") return;
 
-  if (url.origin === scopeUrl.origin) {
+  if (url.origin === scopeUrl.origin && url.pathname.startsWith(scopeUrl.pathname)) {
     if (req.mode === "navigate") {
-      event.respondWith(networkFirst(req, "./index.html"));
+      // Seule la page de l'application est mise en cache ; les autres pages du site passent telles quelles.
+      if (isShell(url)) event.respondWith(networkFirst(req, "./index.html"));
     } else {
       event.respondWith(staleWhileRevalidate(req, VERSION));
     }
