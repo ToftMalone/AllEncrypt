@@ -7,12 +7,18 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
 - **Passes** : 1 à 64 couches XChaCha20‑Poly1305 (libsodium `secretstream`), chacune avec sa propre clé.
 - **Mot de passe** : Argon2id (64 Mio, 3 itérations), un sel distinct par passe.
 - **Clé publique** : échange X25519 avec une clé éphémère par passe (`AEPK:…` / `AESK:…`).
+- **Passkey** : extension WebAuthn PRF. Crée une passkey ou utilise une passkey AllEncrypt existante ;
+  la même passkey est demandée pour déchiffrer. Une passkey est liée au domaine : garde le site à la même adresse.
+  Compatible : Gestionnaire de mots de passe Google (Chrome Android/ordinateur), iCloud (iOS/macOS 18+),
+  Windows Hello récent, clés de sécurité FIDO2 « hmac-secret ».
+- **Application installable (PWA)** : fonctionne hors ligne, bouton « Installer », et apparaît dans le menu
+  « Partager » d'Android pour chiffrer/déchiffrer un fichier ou un texte reçu.
 - Thème clair/sombre automatique (Material You).
 
 ## Hébergement sur GitHub Pages
 
 Settings → Pages → *Deploy from a branch* → choisir la branche et le dossier `/ (root)`.
-Le site est statique : `index.html` + `vendor/` (libsodium 0.8.4, licence ISC dans `vendor/LICENSE-libsodium.txt`).
+Le site est statique : `index.html`, `sw.js`, `manifest.webmanifest`, `icons/` + `vendor/` (libsodium 0.8.4, licence ISC dans `vendor/LICENSE-libsodium.txt`).
 
 ## Format AE1
 
@@ -20,12 +26,15 @@ Le site est statique : `index.html` + `vendor/` (libsodium 0.8.4, licence ISC da
 |---|---|
 | 0–2 | `AE1` |
 | 3 | version (1) |
-| 4 | mode : 1 = mot de passe, 2 = clé publique |
+| 4 | mode : 1 = mot de passe, 2 = clé publique, 3 = passkey |
 | 5 | nombre de passes (1–64) |
 | 6–9 | taille de bloc (u32 LE, 65536) |
 | mode 1 | opslimit (u32), memlimit en Kio (u32), puis 16 o de sel par passe |
 | mode 2 | 32 o de clé publique éphémère par passe |
+| mode 3 | sel PRF (32 o), longueur de l'identifiant de passkey (u16), identifiant, puis 16 o de sel par passe |
 | puis | 24 o d'en‑tête `secretstream` par passe |
+
+Mode 3 : clé de la passe *i* = BLAKE2b‑256(clé = sortie PRF de la passkey, `AllEncrypt-AE1-passkey-v1` ‖ sel*ᵢ*).
 
 Corps : chaque bloc traverse les couches 1 → n (+17 o par couche), données associées = BLAKE2b‑256 de l'en‑tête,
 `TAG_FINAL` sur le dernier bloc (détection de troncature).
