@@ -9,7 +9,7 @@ let chain = self.sodium.ready;
 async function handle(m) {
   const S = self.sodium;
   switch (m.t) {
-    case "ping": return [{}];
+    case "ping": return [{ core: CORE_REV }];
     case "argon": {
       const k = argon(m.input, m.salt, m.ops, m.memKib);
       m.input.fill(0);

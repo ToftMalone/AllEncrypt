@@ -1,5 +1,7 @@
 /* AllEncrypt : noyau crypto commun à la page (index.html) et aux workers (worker.js).
    Ni DOM ni texte affiché : les erreurs portent un code (aeCode), traduit en message par la page. */
+// Révision du noyau : la page refuse un worker dont le noyau diffère (à changer à chaque modification de core.js ou worker.js).
+const CORE_REV = 1;
 const SSH = 24, ABYTES = 17, AES_TAG = 16; // champ de 24 o par couche ; surcoût XChaCha20-Poly1305 / AES-256-GCM
 const LAYER_CONTEXT = "AllEncrypt-AE2-layer";
 const ALG_X = 0, ALG_A = 1; // algorithme d'une couche : XChaCha20-Poly1305 ou AES-256-GCM

@@ -799,7 +799,8 @@ function spawnWorker() {
     w.postMessage(msg, transfer || []);
   });
   let timer;
-  w.ready = Promise.race([w.call({ t: "ping" }), new Promise((r, j) => { timer = setTimeout(() => j(new Error("timeout")), 20000); })])
+  // Une page restée ouverte pendant une mise à jour du site pourrait recevoir un worker plus récent : on le refuse.
+  w.ready = Promise.race([w.call({ t: "ping" }).then((m) => { if (m.core !== CORE_REV) throw new Error("version"); }), new Promise((r, j) => { timer = setTimeout(() => j(new Error("timeout")), 20000); })])
     .finally(() => clearTimeout(timer));
   w.ready.catch(() => {});
   return w;
@@ -838,7 +839,7 @@ const coreError = (e) => e && e.aeCode === "noaes" ? new UserError(T(AES_GONE)) 
 // Argon2id dans un worker si possible.
 async function argonIn(w, input, salt, ops, memKib) {
   if (!w) return argon(input, salt, ops, memKib);
-  return new Uint8Array((await w.call({ t: "argon", input, salt, ops, memKib })).key);
+  return (await w.call({ t: "argon", input, salt, ops, memKib })).key; // tampon transféré : aucune copie à effacer
 }
 // Clés de couche (32 o chacune) à partir du secret.
 // v1 : une dérivation indépendante par passe (en parallèle sur plusieurs workers).
@@ -869,8 +870,9 @@ async function deriveKeys(version, mode, secret, params, prfSalt, ops, memKib, o
           if (version === 1) keys.push(await argonIn(w, pw, params[i], ops, memKib));
           else {
             const input = c ? concat([pw, c]) : pw;
-            const next = await argonIn(w, input, params[i], ops, memKib);
-            if (c) { sodium.memzero(c); sodium.memzero(input); }
+            let next;
+            try { next = await argonIn(w, input, params[i], ops, memKib); }
+            finally { if (c) { sodium.memzero(c); sodium.memzero(input); c = null; } }
             c = next;
             keys.push(layerKey(c, i, algOf(version, i)));
           }
