@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-graphite.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/logo-graphite-apple-touch.png">
-<link href="fonts/fonts.css?v=9" rel="stylesheet">
+<link href="fonts/fonts.css?v=10" rel="stylesheet">
 <style>
 :root{
   /* Palette graphite, sobre ; vert réservé aux succès */
@@ -483,9 +483,10 @@ dialog code{font-family:var(--mono);font-size:12px}
   </div>
 </dialog>
 
-<script src="vendor/libsodium-sumo.js?v=9"></script>
-<script src="vendor/libsodium-wrappers-sumo.js?v=9"></script>
-<script src="i18n.js?v=9"></script>
+<script src="vendor/libsodium-sumo.js?v=10"></script>
+<script src="vendor/libsodium-wrappers-sumo.js?v=10"></script>
+<script src="core.js?v=10"></script>
+<script src="i18n.js?v=10"></script>
 <script>
 "use strict";
 /* Anti-clickjacking : GitHub Pages ne permet pas d'envoyer frame-ancestors / X-Frame-Options.
@@ -546,11 +547,8 @@ const UH_CONTEXT = "AllEncrypt-AE1-passkey-uh-v1";
 // (chaque couche garde ses propres sels aléatoires). Les anciens contenus ont un sel PRF aléatoire, lu dans l'en-tête.
 const PRF_FIXED = (() => { const b = new Uint8Array(32); b.set(new TextEncoder().encode("AllEncrypt passkey PRF salt v2")); return b; })();
 const UH_MIN = 16, UH_LEN = 32; // longueur du secret stocké comme identifiant utilisateur (WebAuthn : 64 o max)
-const CHUNK = 65536, SALT = 16, SSH = 24, ABYTES = 17;
+const CHUNK = 65536, SALT = 16; // SSH, ABYTES, AES_TAG, algOf… : core.js
 const ARGON_OPS = 3, ARGON_MEM_KIB = 65536;
-const LAYER_CONTEXT = "AllEncrypt-AE2-layer";
-const ALG_X = 0, ALG_A = 1, AES_TAG = 16; // algorithme d'une couche : XChaCha20-Poly1305 ou AES-256-GCM
-const algOf = (version, i) => version >= 2 && i % 2 === 1 ? ALG_A : ALG_X;
 const MAX_PASSES = 64;
 const BATCH = 64; // blocs lus d'un coup (4 Mio)
 
@@ -663,9 +661,6 @@ function parseHeader(b) {
 const maxHeaderLen = Math.max(18 + MAX_PASSES * (32 + SSH), 44 + MAX_CRED_ID + MAX_PASSES * (SALT + SSH), 10 + MAX_PASSES * (XW_CT + SSH));
 
 /* ---------- clés ---------- */
-function argon(pwBytes, salt, ops, memKib) {
-  return sodium.crypto_pwhash(32, pwBytes, salt, ops, memKib * 1024, sodium.crypto_pwhash_ALG_ARGON2ID13);
-}
 function kdfPasskey(prf, salt) {
   return sodium.crypto_generichash(32, concat([te.encode(PASSKEY_CONTEXT), salt]), prf);
 }
@@ -773,30 +768,119 @@ function passkeyPreview() {
 }
 const credLabel = (id) => "ID " + b64uEncode(id).slice(0, 12) + "…";
 
+/* ---------- workers ----------
+   Argon2id et les couches tournent dans des workers (worker.js) : l'interface reste fluide, et plusieurs
+   passes se répartissent sur plusieurs cœurs (chaque worker possède une tranche de couches, les lots passent
+   de l'un à l'autre comme sur une chaîne de montage). Sans workers (page ouverte en local, vieux navigateur…),
+   tout se fait ici, avec le même noyau (core.js). */
+const WORKERS = typeof Worker === "function" && location.protocol !== "file:";
+const CORES = Math.max(2, Math.min(16, navigator.hardwareConcurrency || 2));
+const PIPE_MIN = 1 << 20; // en dessous, la chaîne coûte plus qu'elle ne rapporte
+const ASSET_V = "?v=10"; // même suffixe que les balises <script> et que sw.js
+const pool = { list: [], broken: !WORKERS, holds: 0, idle: null, sid: 0, cap: 8 };
+function spawnWorker() {
+  const w = new Worker("worker.js" + ASSET_V);
+  w.pending = new Map(); w.seq = 0;
+  w.onmessage = (e) => {
+    const m = e.data, p = w.pending.get(m.id);
+    if (!p) return;
+    w.pending.delete(m.id);
+    if (m.err) p.reject(Object.assign(new Error(m.err.msg), { aeCode: m.err.code, idx: m.err.idx }));
+    else p.resolve(m);
+  };
+  // Plantage (souvent la mémoire) : on réduit le nombre de workers pour la suite, jusqu'au calcul dans la page.
+  const crash = () => { pool.cap >>= 1; killWorker(w, new UserError(T("Le calcul en arrière-plan s'est arrêté (mémoire insuffisante ?). Réessaie."))); };
+  w.onerror = (e) => { e.preventDefault(); crash(); };
+  w.onmessageerror = crash;
+  w.call = (msg, transfer) => new Promise((resolve, reject) => {
+    if (w.dead) { reject(w.dead); return; }
+    msg.id = ++w.seq;
+    w.pending.set(msg.id, { resolve, reject });
+    w.postMessage(msg, transfer || []);
+  });
+  let timer;
+  w.ready = Promise.race([w.call({ t: "ping" }), new Promise((r, j) => { timer = setTimeout(() => j(new Error("timeout")), 20000); })])
+    .finally(() => clearTimeout(timer));
+  w.ready.catch(() => {});
+  return w;
+}
+// n workers prêts, ou null : le calcul se fait alors dans la page.
+// Un worker arrêté rejette tout ce qu'il devait encore rendre, et tout appel ultérieur.
+function killWorker(w, err) {
+  if (w.dead) return;
+  w.dead = err;
+  const i = pool.list.indexOf(w);
+  if (i >= 0) pool.list.splice(i, 1);
+  w.terminate();
+  for (const p of w.pending.values()) p.reject(err);
+  w.pending.clear();
+}
+// Au plus n workers prêts (moins après un plantage), ou null : le calcul se fait alors dans la page.
+async function getWorkers(n) {
+  n = Math.min(n, pool.cap);
+  if (pool.broken || n < 1) return null;
+  try {
+    while (pool.list.length < n) pool.list.push(spawnWorker());
+    const ws = pool.list.slice(0, n);
+    await Promise.all(ws.map((w) => w.ready));
+    return ws;
+  } catch (e) { pool.broken = true; stopWorkers(); return null; } // workers indisponibles ici : repli définitif
+}
+function stopWorkers() { for (const w of pool.list.slice()) killWorker(w, new Error("stopped")); }
+// Les workers inactifs depuis une minute sont arrêtés (Argon2id leur laisse 64 Mio de mémoire).
+function poolHold() { pool.holds++; clearTimeout(pool.idle); }
+function poolRelease() { if (--pool.holds <= 0) { pool.holds = 0; pool.idle = setTimeout(stopWorkers, 60000); } }
+
 /* ---------- préparation des couches ---------- */
 const SUBTLE = window.crypto && window.crypto.subtle;
 const AES_GONE = "AES-256-GCM n'est pas disponible ici : ouvre AllEncrypt en HTTPS (par exemple sur GitHub Pages) pour utiliser plusieurs passes.";
+const coreError = (e) => e && e.aeCode === "noaes" ? new UserError(T(AES_GONE)) : e;
+// Argon2id dans un worker si possible.
+async function argonIn(w, input, salt, ops, memKib) {
+  if (!w) return argon(input, salt, ops, memKib);
+  return new Uint8Array((await w.call({ t: "argon", input, salt, ops, memKib })).key);
+}
 // Clés de couche (32 o chacune) à partir du secret.
-// v1 : une dérivation indépendante par passe. v2 : chaîne Argon2id (mot de passe) puis séparation par couche et algorithme.
+// v1 : une dérivation indépendante par passe (en parallèle sur plusieurs workers).
+// v2 : chaîne Argon2id (mot de passe) puis séparation par couche et algorithme.
 // onKdf(i, n) est appelé après chaque dérivation.
 async function deriveKeys(version, mode, secret, params, prfSalt, ops, memKib, onKdf) {
   const n = params.length, keys = [];
   if (mode === MODE_PW) {
     const pw = te.encode(secret.normalize("NFC"));
-    let c = null;
+    const ws = await getWorkers(version === 1 ? Math.min(n, CORES - 1, 4) : 1);
+    let c = null, stop = false;
     try {
-      for (let i = 0; i < n; i++) {
-        if (version === 1) keys.push(argon(pw, params[i], ops, memKib));
-        else {
-          const input = c ? concat([pw, c]) : pw;
-          const next = argon(input, params[i], ops, memKib);
-          if (c) { sodium.memzero(c); sodium.memzero(input); }
-          c = next;
-          keys.push(layerKey(c, i, algOf(version, i)));
+      if (version === 1 && ws && ws.length > 1) {
+        let next = 0, done = 0;
+        // On attend tous les workers avant de conclure : aucune clé n'arrive après l'effacement.
+        const res = await Promise.allSettled(ws.map(async (w) => {
+          while (next < n && !stop) {
+            const i = next++;
+            try { keys[i] = await argonIn(w, pw, params[i], ops, memKib); } catch (e) { stop = true; throw e; }
+            if (!stop) try { await onKdf(++done, n); } catch (e) { stop = true; throw e; }
+          }
+        }));
+        const bad = res.find((x) => x.status === "rejected");
+        if (bad) throw bad.reason;
+      } else {
+        const w = ws && ws[0];
+        for (let i = 0; i < n; i++) {
+          if (version === 1) keys.push(await argonIn(w, pw, params[i], ops, memKib));
+          else {
+            const input = c ? concat([pw, c]) : pw;
+            const next = await argonIn(w, input, params[i], ops, memKib);
+            if (c) { sodium.memzero(c); sodium.memzero(input); }
+            c = next;
+            keys.push(layerKey(c, i, algOf(version, i)));
+          }
+          await onKdf(i + 1, n);
         }
-        await onKdf(i + 1, n);
       }
-    } finally { if (c) sodium.memzero(c); sodium.memzero(pw); }
+    } catch (e) {
+      for (const k of keys) if (k) sodium.memzero(k);
+      throw e;
+    } finally { stop = true; if (c) sodium.memzero(c); sodium.memzero(pw); }
   } else {
     for (let i = 0; i < n; i++) {
       const raw = mode === MODE_UH ? kdfUh(secret.key, prfSalt, params[i]) : kdfPasskey(secret.key, params[i]);
@@ -807,40 +891,41 @@ async function deriveKeys(version, mode, secret, params, prfSalt, ops, memKib, o
   }
   return keys;
 }
-function layerKey(c, i, alg) {
-  return sodium.crypto_generichash(32, concat([te.encode(LAYER_CONTEXT), new Uint8Array([i, alg])]), c);
-}
-async function aesKey(key, field, usage) {
-  if (!SUBTLE) throw new UserError(T(AES_GONE));
-  const sub = sodium.crypto_generichash(32, field, key);
-  try { return await SUBTLE.importKey("raw", sub, { name: "AES-GCM" }, false, [usage]); }
-  finally { sodium.memzero(sub); }
-}
-// Couches prêtes à chiffrer, avec un champ de 24 o neuf par couche (en-tête secretstream, ou graine AES).
-// Les clés ne sont pas effacées : plusieurs fichiers peuvent partager la même dérivation.
-async function pushLayers(version, keys) {
-  const layers = [], fields = [];
-  for (let i = 0; i < keys.length; i++) {
-    if (algOf(version, i) === ALG_A) {
-      const field = sodium.randombytes_buf(SSH);
-      layers.push({ aes: await aesKey(keys[i], field, "encrypt") }); fields.push(field);
-    } else {
-      const r = sodium.crypto_secretstream_xchacha20poly1305_init_push(keys[i]);
-      layers.push({ state: r.state }); fields.push(r.header);
-    }
+// Moteur des couches d'un contenu : { fields, depth, run(first, total, pieces) → Promise<pieces>, close() }.
+// fields = null : chiffrement (champs neufs tirés ici) ; sinon déchiffrement. size : octets à traiter.
+// Plusieurs passes sur un gros contenu : chaîne de workers ; sinon, ici.
+async function makeEngine(version, keys, fields, size, dir) {
+  const P = keys.length;
+  const W = P >= 2 && size >= PIPE_MIN ? Math.min(P, Math.max(2, CORES - 1), 8) : 0;
+  const got = W >= 2 ? await getWorkers(W) : null;
+  const ws = got && got.length >= 2 ? got : null;
+  const eng = { ad: null, close() {} };
+  if (!ws) {
+    let r;
+    try { r = await makeLayers(version, 0, keys, fields); } catch (e) { throw coreError(e); }
+    const f = dir === "enc" ? encBatch : decBatch;
+    eng.fields = r.fields; eng.depth = 1;
+    eng.run = (first, total, pieces) => f(r.layers, pieces, first, total, eng.ad);
+    return eng;
   }
-  return { layers, fields };
+  const sid = ++pool.sid, N = ws.length;
+  const stages = [];
+  for (let s = 0; s < N; s++) stages.push({ w: ws[s], a: Math.floor(s * P / N), b: Math.floor((s + 1) * P / N) });
+  eng.close = () => { for (const x of stages) if (!x.w.dead) x.w.postMessage({ t: "free", sid }); };
+  let res;
+  try {
+    res = await Promise.all(stages.map((x) => x.w.call({ t: "init", sid, version, idx0: x.a, keys: keys.slice(x.a, x.b), fields: fields ? fields.slice(x.a, x.b) : null })));
+  } catch (e) { eng.close(); throw coreError(e); }
+  eng.fields = fields || res.flatMap((r) => r.fields);
+  eng.depth = N + 2; // lots en vol : de quoi occuper chaque étage
+  const order = dir === "enc" ? stages : stages.slice().reverse();
+  eng.run = async (first, total, pieces) => {
+    let pk = packPieces(pieces);
+    for (const x of order) pk = await x.w.call({ t: "run", sid, dir, first, total, ad: eng.ad, buf: pk.buf, lens: pk.lens }, [pk.buf]);
+    return unpackPieces(pk.buf, pk.lens);
+  };
+  return eng;
 }
-async function pullLayers(info, keys) {
-  const layers = [];
-  for (let i = 0; i < keys.length; i++) {
-    layers.push(algOf(info.version, i) === ALG_A
-      ? { aes: await aesKey(keys[i], info.ssh[i], "decrypt") }
-      : { state: sodium.crypto_secretstream_xchacha20poly1305_init_pull(info.ssh[i], keys[i]) });
-  }
-  return layers;
-}
-const overheadOf = (layers) => layers.reduce((n, l) => n + (l.aes ? AES_TAG : ABYTES), 0);
 
 // Clés d'un nouveau chiffrement : sels tirés une fois, réutilisables pour plusieurs fichiers.
 // secret : mot de passe (pw) ou { kind, key, prfSalt, credId } (passkey).
@@ -865,11 +950,12 @@ async function makeKeySet(method, secret, passes, onKdf) {
   }
   return { mode, passes, keys, head: concat([head, ...params]) };
 }
-// Un chiffreur par contenu : nouveaux champs de 24 o, donc nouvelles sous-clés et nonces.
-async function makeEncryptor(ks) {
-  const { layers, fields } = await pushLayers(VERSION, ks.keys);
-  const header = concat([ks.head, ...fields]);
-  return { header, layers, passes: ks.passes, chunk: CHUNK, ad: sodium.crypto_generichash(32, header) };
+// Un chiffreur par contenu : nouveaux champs de 24 o, donc nouvelles sous-clés et nonces. size : taille du clair.
+async function makeEncryptor(ks, size) {
+  const eng = await makeEngine(VERSION, ks.keys, null, size, "enc");
+  const header = concat([ks.head, ...eng.fields]);
+  eng.ad = sodium.crypto_generichash(32, header);
+  return { header, eng, passes: ks.passes, chunk: CHUNK };
 }
 const wipeKeys = (ks) => { if (ks && ks.keys) for (const k of ks.keys) sodium.memzero(k); };
 
@@ -889,24 +975,38 @@ async function decryptKeys(info, method, secret, onKdf, cache) {
   if (cache) cache.set(id, keys);
   return keys;
 }
-async function makeDecryptor(info, keys) {
-  const layers = await pullLayers(info, keys);
-  return { layers, passes: info.passes, chunk: info.chunk, mode: info.mode, ad: sodium.crypto_generichash(32, info.bytes) };
+// size : taille du corps chiffré.
+async function makeDecryptor(info, keys, size) {
+  const eng = await makeEngine(info.version, keys, info.ssh, size, "dec");
+  eng.ad = sodium.crypto_generichash(32, info.bytes);
+  return { eng, passes: info.passes, chunk: info.chunk, mode: info.mode, over: overheadFor(info.version, info.passes) };
 }
 
 /* ---------- flux ---------- */
-// Nonce AES-GCM d'un bloc : numéro (7 o, petit-boutiste) ‖ 0 0 0 0 ‖ drapeau « dernier bloc ».
-function gcmIv(idx, last) {
-  const iv = new Uint8Array(12);
-  for (let b = 0, n = idx; b < 7; b++) { iv[b] = n % 256; n = Math.floor(n / 256); }
-  iv[11] = last ? 1 : 0;
-  return iv;
+// Lots en vol (eng.depth) : traités en parallèle par la chaîne de workers, émis dans l'ordre.
+function makeFlight(eng, emit, onData, mapErr) {
+  const q = [];
+  const drain = async () => {
+    const x = q.shift();
+    let out;
+    try { out = await x.p; } catch (e) { throw mapErr(e); }
+    for (const d of out) emit(d);
+    await onData(x.end);
+  };
+  return {
+    async push(first, total, pieces, end) {
+      const p = eng.run(first, total, pieces);
+      p.catch(() => {});
+      q.push({ p, end });
+      if (q.length >= eng.depth) await drain();
+    },
+    async finish() { while (q.length) await drain(); },
+  };
 }
 // read(off, len) -> Promise<Uint8Array> ; emit(Uint8Array) ; onData(doneBytes)
 async function encryptBody(enc, size, read, emit, onData) {
-  const S = sodium, push = S.crypto_secretstream_xchacha20poly1305_push;
-  const TAG_MSG = S.crypto_secretstream_xchacha20poly1305_TAG_MESSAGE, TAG_FIN = S.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
   const total = Math.max(1, Math.ceil(size / enc.chunk));
+  const fl = makeFlight(enc.eng, emit, onData, coreError);
   let idx = 0, off = 0;
   // Lecture anticipée : le lot suivant se lit pendant que le lot courant se chiffre.
   const fetchAt = (o) => { if (o >= size) return null; const p = read(o, Math.min(size - o, enc.chunk * BATCH)); p.catch(() => {}); return p; };
@@ -916,32 +1016,31 @@ async function encryptBody(enc, size, read, emit, onData) {
     const buf = want > 0 ? await next : new Uint8Array(0);
     next = fetchAt(off + want);
     if (buf.length !== want) throw new Error(T("Lecture du fichier incomplète."));
-    let pieces = [], p = 0;
+    const pieces = [];
+    let p = 0;
     do { pieces.push(buf.subarray(p, Math.min(p + enc.chunk, buf.length))); p += enc.chunk; } while (p < buf.length);
     const first = idx; idx += pieces.length;
-    const isLast = (j) => first + j + 1 === total;
-    for (const l of enc.layers) {
-      if (l.aes) pieces = await Promise.all(pieces.map((d, j) => SUBTLE.encrypt({ name: "AES-GCM", iv: gcmIv(first + j, isLast(j)), additionalData: enc.ad }, l.aes, d).then((r) => new Uint8Array(r))));
-      else pieces = pieces.map((d, j) => push(l.state, d, enc.ad, isLast(j) ? TAG_FIN : TAG_MSG));
-    }
-    for (const d of pieces) emit(d);
     off += want;
-    await onData(off);
+    await fl.push(first, total, pieces, off);
   }
+  await fl.finish();
 }
 
 async function decryptBody(dec, start, size, read, emit, onData) {
-  const S = sodium, pull = S.crypto_secretstream_xchacha20poly1305_pull;
-  const TAG_FIN = S.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
-  const over = overheadOf(dec.layers);
+  const over = dec.over;
   const cchunk = dec.chunk + over;
   const bodyLen = size - start;
   if (bodyLen < over) throw new UserError(T("Contenu tronqué ou endommagé."));
   const total = Math.ceil(bodyLen / cchunk);
-  const fail = (n) => new UserError(n === 1
-    ? (dec.mode === MODE_PASSKEY || dec.mode === MODE_UH ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.")
-       : T("Mot de passe incorrect, ou contenu modifié."))
-    : T("Le contenu a été modifié ou endommagé : déchiffrement interrompu."));
+  const mapErr = (e) => {
+    if (e && e.aeCode === "trunc") return new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
+    if (e && e.aeCode === "auth") return new UserError(e.idx === 1
+      ? (dec.mode === MODE_PASSKEY || dec.mode === MODE_UH ? T("Cette passkey ne correspond pas, ou le contenu a été modifié.")
+         : T("Mot de passe incorrect, ou contenu modifié."))
+      : T("Le contenu a été modifié ou endommagé : déchiffrement interrompu."));
+    return coreError(e);
+  };
+  const fl = makeFlight(dec.eng, emit, (o) => onData(o - start), mapErr);
   let idx = 0, off = start;
   const fetchAt = (o) => { if (o >= size) return null; const p = read(o, Math.min(size - o, cchunk * BATCH)); p.catch(() => {}); return p; };
   let next = fetchAt(start);
@@ -950,43 +1049,20 @@ async function decryptBody(dec, start, size, read, emit, onData) {
     const buf = await next;
     next = fetchAt(off + want);
     if (buf.length !== want) throw new Error(T("Lecture du fichier incomplète."));
-    let pieces = [];
+    const pieces = [];
     for (let p = 0; p < buf.length; p += cchunk) pieces.push(buf.subarray(p, Math.min(p + cchunk, buf.length)));
     if (pieces.some((d) => d.length < over)) throw new UserError(T("Contenu tronqué ou endommagé."));
     const first = idx; idx += pieces.length;
-    const isLast = (j) => first + j + 1 === total;
-    for (let li = dec.layers.length - 1; li >= 0; li--) {
-      const l = dec.layers[li];
-      if (l.aes) {
-        const raw = pieces;
-        pieces = await Promise.all(pieces.map((d, j) => SUBTLE.decrypt({ name: "AES-GCM", iv: gcmIv(first + j, isLast(j)), additionalData: dec.ad }, l.aes, d).then((r) => new Uint8Array(r), () => null)));
-        const bad = pieces.indexOf(null);
-        if (bad >= 0) {
-          // Authentique avec l'autre drapeau « dernier bloc » : le contenu a été coupé ou rallongé, pas un mauvais secret.
-          const j = bad, flip = await SUBTLE.decrypt({ name: "AES-GCM", iv: gcmIv(first + j, !isLast(j)), additionalData: dec.ad }, l.aes, raw[j]).then(() => true, () => false);
-          if (flip) throw new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
-          throw fail(first + bad + 1);
-        }
-      } else {
-        pieces = pieces.map((d, j) => {
-          let r = false;
-          try { r = pull(l.state, d, dec.ad); } catch (e) { r = false; }
-          if (!r) throw fail(first + j + 1);
-          if ((r.tag === TAG_FIN) !== isLast(j)) throw new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
-          return r.message;
-        });
-      }
-    }
-    for (const d of pieces) emit(d);
     off += want;
-    await onData(off - start);
+    await fl.push(first, total, pieces, off);
   }
+  await fl.finish();
 }
 
 /* Mise à niveau en flux : decryptBody alimente une file, encryptBody y lit au fur et à mesure.
    La taille du clair se déduit du chiffré (chaque bloc porte le même surcoût). */
 async function pipeUpgrade(dec, enc, j, emit, onData) {
-  const over = overheadOf(dec.layers), bodyLen = j.size - j.start;
+  const over = dec.over, bodyLen = j.size - j.start;
   const blocks = Math.ceil(bodyLen / (dec.chunk + over));
   const plainSize = bodyLen - blocks * over;
   if (blocks < 1 || plainSize < 0) throw new UserError(T("Contenu tronqué ou endommagé."));
@@ -1928,39 +2004,47 @@ async function run() {
     const zip = multi ? makeZip() : null;
     let ks = null, out = null;
     const cache = new Map(), upSets = new Map();
+    poolHold();
     try {
       if (enc) ks = await makeKeySet(method, secret, passes, onKdf);
       for (cur = 0; cur < jobs.length; cur++) {
         const j = jobs[cur], sink = makeSink();
         let crc = 0;
         const emit = multi ? (d) => { crc = crc32(crc, d); sink.emit(d); } : (d) => sink.emit(d);
+        const engines = [];
         try {
           if (enc) {
-            const e = await makeEncryptor(ks);
+            const e = await makeEncryptor(ks, j.size);
+            engines.push(e.eng);
             emit(e.header);
             await encryptBody(e, j.size, j.read, emit, onData);
           } else if (up) {
             // v1 → v2 : déchiffre vers un Blob local, puis rechiffre avec le même secret et le même nombre de passes.
             const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
-            const d = await makeDecryptor(j.info, keys);
+            const d = await makeDecryptor(j.info, keys, j.size - j.start);
+            engines.push(d.eng);
             let ksu = upSets.get(upKey(j));
             if (!ksu) {
               const sec = method === "pw" ? secret : { kind: j.info.mode === MODE_UH ? "uh" : "prf", key: secretOf(j.info).key, prfSalt: j.info.prfSalt, credId: j.info.credId };
               ksu = await makeKeySet(method, sec, j.info.passes, onKdf);
               upSets.set(upKey(j), ksu);
             }
-            const e = await makeEncryptor(ksu);
+            const e = await makeEncryptor(ksu, Math.max(0, j.size - j.start - Math.ceil((j.size - j.start) / (d.chunk + d.over)) * d.over));
+            engines.push(e.eng);
             emit(e.header);
             // Déchiffrement et rechiffrement en flux : le clair ne passe que par une petite file en mémoire.
             await pipeUpgrade(d, e, j, emit, onData);
           } else {
             const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
-            const d = await makeDecryptor(j.info, keys);
+            const d = await makeDecryptor(j.info, keys, j.size - j.start);
+            engines.push(d.eng);
             await decryptBody(d, j.start, j.size, j.read, emit, onData);
           }
         } catch (e) {
           if (multi && e instanceof UserError) throw new UserError(named(j, e.message));
           throw e;
+        } finally {
+          for (const g of engines) g.close();
         }
         dataBase += j.size - j.start;
         const outName = enc ? j.name : up ? j.name.replace(ENC_RE, "") : (j.name.replace(ENC_RE, "") || T("fichier"));
@@ -1969,6 +2053,7 @@ async function run() {
         else out = { blob: sink.blob(), name: safeName(outName + sfx) };
       }
     } finally {
+      poolRelease();
       wipeKeys(ks);
       for (const k of upSets.values()) wipeKeys(k);
       for (const k of cache.values()) wipeKeys({ keys: k });

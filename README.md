@@ -31,6 +31,10 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
   à défaut, l'anglais. Les traductions sont dans `i18n.js`.
 - **Application installable (PWA)** : fonctionne hors ligne, bouton « Installer », et apparaît dans le menu
   « Partager » d'Android pour chiffrer/déchiffrer un fichier ou un texte reçu.
+- **Calcul en arrière‑plan (Web Workers)** : Argon2id et les couches tournent hors de la page, l'interface reste
+  fluide. Avec plusieurs passes, les couches se répartissent sur plusieurs cœurs (chaîne de montage : chaque worker
+  traite une tranche de couches) ; les anciens fichiers v1 dérivent leurs clés en parallèle. Le cœur crypto commun
+  est dans `core.js`, les workers dans `worker.js` ; sans workers, tout se fait dans la page, à l'identique.
 - Thème clair/sombre automatique, animations fluides (respecte « réduire les animations »).
 - **Aucune ressource externe** : polices Roboto Flex et Roboto Mono hébergées dans `fonts/` (licence SIL OFL 1.1),
   la page n'ouvre aucune connexion vers un autre site.
@@ -51,7 +55,7 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
 ## Hébergement sur GitHub Pages
 
 Settings → Pages → *Deploy from a branch* → choisir la branche et le dossier `/ (root)`.
-Le site est statique : `index.html`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/` + `vendor/` (libsodium 0.8.4, licence ISC dans `vendor/LICENSE-libsodium.txt`).
+Le site est statique : `index.html`, `core.js`, `worker.js`, `i18n.js`, `sw.js`, `manifest.webmanifest`, `icons/`, `fonts/` + `vendor/` (libsodium 0.8.4, licence ISC dans `vendor/LICENSE-libsodium.txt`).
 
 ## Format AE1
 
