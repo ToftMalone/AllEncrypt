@@ -532,6 +532,9 @@ const XW_CT = 1120; // modes 2 et 4 (clé publique, retirés) : reconnus pour un
 const PRF_SALT = 32, MAX_CRED_ID = 1023;
 const PASSKEY_CONTEXT = "AllEncrypt-AE1-passkey-v1";
 const UH_CONTEXT = "AllEncrypt-AE1-passkey-uh-v1";
+// Sel PRF fixe pour les nouveaux contenus : une même passkey donne le même secret pour tous les fichiers
+// (chaque couche garde ses propres sels aléatoires). Les anciens contenus ont un sel PRF aléatoire, lu dans l'en-tête.
+const PRF_FIXED = (() => { const b = new Uint8Array(32); b.set(new TextEncoder().encode("AllEncrypt passkey PRF salt v2")); return b; })();
 const UH_MIN = 16, UH_LEN = 32; // longueur du secret stocké comme identifiant utilisateur (WebAuthn : 64 o max)
 const CHUNK = 65536, SALT = 16, SSH = 24, ABYTES = 17;
 const ARGON_OPS = 3, ARGON_MEM_KIB = 65536;
@@ -853,7 +856,7 @@ async function decryptKeys(info, method, secret, onKdf, cache) {
     throw new UserError(T(PUBKEY_GONE));
   }
   const id = cache && b64uEncode(info.bytes.subarray(0, info.len - info.passes * SSH));
-  if (cache && cache.has(id)) { const n = info.passes; for (let i = 1; i <= n; i++) await onKdf(i, n); return cache.get(id); }
+  if (cache && cache.has(id)) return cache.get(id); // déjà dérivées pour un autre fichier : rien à recompter
   const keys = await deriveKeys(info.version, info.mode, secret, info.params, info.prfSalt, info.ops, info.memKib, onKdf);
   if (cache) cache.set(id, keys);
   return keys;
@@ -920,9 +923,15 @@ async function decryptBody(dec, start, size, read, emit, onData) {
     for (let li = dec.layers.length - 1; li >= 0; li--) {
       const l = dec.layers[li];
       if (l.aes) {
+        const raw = pieces;
         pieces = await Promise.all(pieces.map((d, j) => SUBTLE.decrypt({ name: "AES-GCM", iv: gcmIv(first + j, isLast(j)), additionalData: dec.ad }, l.aes, d).then((r) => new Uint8Array(r), () => null)));
         const bad = pieces.indexOf(null);
-        if (bad >= 0) throw fail(first + bad + 1);
+        if (bad >= 0) {
+          // Authentique avec l'autre drapeau « dernier bloc » : le contenu a été coupé ou rallongé, pas un mauvais secret.
+          const j = bad, flip = await SUBTLE.decrypt({ name: "AES-GCM", iv: gcmIv(first + j, !isLast(j)), additionalData: dec.ad }, l.aes, raw[j]).then(() => true, () => false);
+          if (flip) throw new UserError(T("Contenu tronqué ou réordonné : déchiffrement interrompu."));
+          throw fail(first + bad + 1);
+        }
       } else {
         pieces = pieces.map((d, j) => {
           let r = false;
@@ -1022,12 +1031,14 @@ const st = {
   prog: 0, err: "", out: null, outName: "", outText: "",
   enc: true, usedPasses: 1, usedMethod: "pw",
   pkSel: null, pkPending: null, pkBusy: false,
+  pkSecrets: new Map(), // secrets de passkey déjà obtenus pour déchiffrer (par groupe), gardés si une validation échoue en route
   upgrade: false, fileNew: false, // upgrade : page « Mise à niveau des fichiers » (v1 → v2)
 };
 const HOST = location.hostname || T("ce site");
 const methodOf = (mode) => mode === MODE_PASSKEY || mode === MODE_UH ? "passkey" : "pw";
 const isOldMode = (info) => !!info && (info.mode === MODE_PK || info.mode === MODE_PQ);
 function clearPasskey() {
+  if (st.pkSecrets) clearPkSecrets();
   if (st.pkSel && st.pkSel.key) st.pkSel.key.fill(0);
   if (st.pkPending && st.pkPending.uh) st.pkPending.uh.fill(0);
   st.pkSel = null; st.pkPending = null;
@@ -1466,7 +1477,7 @@ function render() {
       : st.fileNew ? T("Pas un fichier v1")
       : st.upgrade && !st.fileBad ? (multi ? T("Seront mis à niveau") : T("Sera mis à niveau"))
       : st.fileMixed ? T("Mélange .enc et autres")
-      : st.fileDiff ? T("Secrets différents")
+      : st.fileDiff ? T("Mot de passe et passkey mélangés")
       : st.fileBad ? (multi ? T("Fichier .enc illisible dans la liste") : T("Fichier .enc illisible"))
       : enc ? (multi ? T("Seront chiffrés") : T("Sera chiffré")) : (multi ? T("Seront déchiffrés") : T("Sera déchiffré")));
     $("clearFile").setAttribute("aria-label", multi ? T("Retirer tous les fichiers") : T("Retirer le fichier"));
@@ -1551,8 +1562,11 @@ function render() {
 
   // passes
   $("passesPane").hidden = !enc; $("decNote").hidden = enc;
-  if (!enc && info) $("decNote").textContent = up
-    ? T("Mise à niveau v1 → v2 : même secret, mêmes passes (×{n}), avec clés en chaîne et cascade d'algorithmes.", { n: info.passes })
+  const passSet = new Set(isMulti() ? st.files.map((it) => it.info && it.info.passes).filter(Boolean) : []);
+  if (!enc && info) $("decNote").textContent = passSet.size > 1
+    ? (up ? T("Mise à niveau v1 → v2 : même secret et même nombre de passes pour chaque fichier, avec clés en chaîne et cascade d'algorithmes.")
+          : T("Le nombre de passes de chaque fichier est lu dans son en-tête : rien à régler."))
+    : up ? T("Mise à niveau v1 → v2 : même secret, mêmes passes (×{n}), avec clés en chaîne et cascade d'algorithmes.", { n: info.passes })
     : T("Le nombre de passes (×{n}) est lu dans l'en-tête : rien à régler.", { n: info.passes });
   $("passesVal").textContent = tierOf(st.passes)[1] + " ×" + st.passes;
   if (st.passes !== lastPasses) { bump($("passesVal")); lastPasses = st.passes; }
@@ -1592,7 +1606,7 @@ function render() {
     $("doneSub").textContent = st.enc
       ? (st.usedPasses === 1 ? T("1 passe de chiffrement") : T("{n} passes de chiffrement", { n: st.usedPasses }))
       : (st.usedPasses === 1 ? T("1 couche retirée") : T("{n} couches retirées", { n: st.usedPasses }));
-    if (st.outUp) $("doneSub").textContent = T("Version 2 · {n} passes", { n: st.usedPasses });
+    if (st.outUp) $("doneSub").textContent = st.usedPassesMixed ? T("Version 2 · même nombre de passes qu'avant") : st.usedPasses === 1 ? T("Version 2 · 1 passe") : T("Version 2 · {n} passes", { n: st.usedPasses });
     if (!isText && st.outCount > 1) $("doneSub").textContent = T("{n} fichiers dans une archive .zip", { n: st.outCount }) + " · " + $("doneSub").textContent;
     $("outText").hidden = !isText;
     $("outText").textContent = st.outText;
@@ -1627,6 +1641,19 @@ async function pickFiles(list, append) {
   }
   setFiles(items, true);
 }
+// Secret de passkey nécessaire pour un en-tête : même passkey et, en mode PRF, même sel PRF.
+const pkGroupId = (info) => info.mode + ":" + b64uEncode(info.credId) + (info.mode === MODE_PASSKEY ? ":" + b64uEncode(info.prfSalt) : "");
+function pkGroups() {
+  const m = new Map();
+  for (const it of st.files.length && st.kind === "file" ? st.files.map((x) => x.info) : [decInfo()]) {
+    if (it && (it.mode === MODE_PASSKEY || it.mode === MODE_UH) && !m.has(pkGroupId(it))) m.set(pkGroupId(it), it);
+  }
+  return [...m.entries()].map(([id, info]) => ({ id, info }));
+}
+function clearPkSecrets() {
+  for (const s of st.pkSecrets.values()) if (s && s.key) s.key.fill(0);
+  st.pkSecrets.clear();
+}
 const sameBytes = (a, b) => !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
 // Plusieurs fichiers : tous à chiffrer, ou tous des .enc déchiffrables avec le même secret.
 function setFiles(items, notify) {
@@ -1637,7 +1664,8 @@ function setFiles(items, notify) {
   st.fileInfo = ref;
   st.fileOld = items.some((it) => it.old);
   st.fileMixed = encs.length > 0 && encs.length < items.length;
-  st.fileDiff = !!ref && infos.some((x) => x.mode !== ref.mode || (x.mode !== MODE_PW && (!sameBytes(x.credId, ref.credId) || (x.mode === MODE_PASSKEY && !sameBytes(x.prfSalt, ref.prfSalt)))));
+  st.fileDiff = !!ref && infos.some((x) => methodOf(x.mode) !== methodOf(ref.mode));
+  clearPkSecrets();
   st.fileNew = st.upgrade && items.length > 0 && (encs.length < items.length || infos.some((x) => x.version !== 1));
   st.fileBad = items.some((it) => it.bad) || st.fileMixed || st.fileDiff || st.fileNew;
   if (ref) st.method = methodOf(ref.mode);
@@ -1645,7 +1673,7 @@ function setFiles(items, notify) {
     if (st.fileOld) toast(T(PUBKEY_GONE));
     else if (st.fileNew) toast(T("Seuls les fichiers .enc de l'ancienne version (v1) peuvent être mis à niveau."));
     else if (st.fileMixed) toast(T("Choisis uniquement des fichiers à chiffrer, ou uniquement des fichiers .enc à déchiffrer."));
-    else if (st.fileDiff) toast(T("Ces fichiers .enc n'ont pas été chiffrés avec le même mot de passe ou la même passkey : déchiffre-les séparément."));
+    else if (st.fileDiff) toast(T("Certains fichiers sont protégés par un mot de passe, d'autres par une passkey : déchiffre-les séparément."));
     else if (st.fileBad) toast(T("Ce fichier .enc n'a pas été créé par AllEncrypt (ou il est endommagé)."));
   }
   render();
@@ -1653,13 +1681,14 @@ function setFiles(items, notify) {
 function renderFileList(multi) {
   const ul = $("fileList");
   ul.hidden = !multi;
-  if (!multi) { ul.textContent = ""; return; }
-  const key = st.files.map((it) => it.file.name + "\u0000" + it.file.size + "\u0000" + it.bad).join("\u0001");
+  if (!multi) { ul.textContent = ""; delete ul.dataset.key; return; }
+  const badOf = (it) => it.bad || (st.upgrade && (!it.info || it.info.version !== 1));
+  const key = st.upgrade + "\u0002" + st.files.map((it) => it.file.name + "\u0000" + it.file.size + "\u0000" + badOf(it)).join("\u0001");
   if (ul.dataset.key === key) return;
   ul.dataset.key = key; ul.textContent = "";
   st.files.forEach((it, i) => {
     const li = document.createElement("li");
-    if (it.bad) li.className = "bad";
+    if (badOf(it)) li.className = "bad";
     const n = document.createElement("span"); n.className = "fn"; n.textContent = it.file.name; n.title = it.file.name;
     const z = document.createElement("span"); z.className = "fs"; z.textContent = fmtSize(it.file.size);
     const b = document.createElement("button"); b.className = "btn ghost icon-btn"; b.style.cssText = "width:36px;height:36px";
@@ -1686,19 +1715,35 @@ async function run() {
   const method = st.method;
   let secret = method === "pw" ? st.pw : st.pkSel;
   if (method === "passkey" && !enc) {
-    // Appelé tout de suite après le clic (activation utilisateur exigée par certains navigateurs).
-    const info0 = decInfo();
+    // Une validation par secret différent (passkeys différentes, ou anciens fichiers PRF à sel aléatoire).
+    // La première suit tout de suite le clic (activation utilisateur exigée par certains navigateurs) ;
+    // si une validation échoue en route, les secrets déjà obtenus sont gardés et un nouveau clic reprend.
+    const groups = pkGroups();
     st.pkBusy = true; st.err = ""; render();
     try {
-      if (!info0 || (info0.mode !== MODE_PASSKEY && info0.mode !== MODE_UH)) throw new UserError(T("Ce contenu n'a pas été chiffré avec une passkey."));
-      secret = await passkeyGet(info0.credId, info0.prfSalt, info0.mode === MODE_UH ? "uh" : "prf");
+      if (!groups.length) throw new UserError(T("Ce contenu n'a pas été chiffré avec une passkey."));
+      for (let gi = 0; gi < groups.length; gi++) {
+        const g = groups[gi];
+        if (st.pkSecrets.has(g.id)) continue;
+        if (groups.length > 1) toast(T("Passkey {i} sur {n}", { i: gi + 1, n: groups.length }));
+        try { st.pkSecrets.set(g.id, await passkeyGet(g.info.credId, g.info.prfSalt, g.info.mode === MODE_UH ? "uh" : "prf")); }
+        catch (e) {
+          if (groups.length > 1 && e instanceof UserError) {
+            throw new UserError(T("Passkey {i} sur {n} : {m}", { i: gi + 1, n: groups.length, m: e.message })
+              + (st.pkSecrets.size ? " " + T("Les validations déjà faites sont gardées : clique à nouveau sur « Déverrouiller » pour continuer.") : ""));
+          }
+          throw e;
+        }
+      }
     } catch (e) {
       st.err = e instanceof UserError ? e.message : String(e);
       st.pkBusy = false; busy = false; render();
       return;
     }
     st.pkBusy = false;
+    secret = null;
   }
+  const secretOf = (info) => method === "pw" ? st.pw : enc ? secret : st.pkSecrets.get(pkGroupId(info));
   st.err = ""; st.prog = 0; st.step = 3;
   const up = st.upgrade && !isText;
   $("workingLabel").textContent = up ? T("Mise à niveau en cours…") : enc ? T("Chiffrement en cours…") : T("Déchiffrement en cours…");
@@ -1751,7 +1796,7 @@ async function run() {
 
     const onKdf = async (i, n) => {
       setProgress((kdfW * (kdfDone + i / n) / derivs) / totalW, T(usesArgon ? "Clé de la passe {i} sur {n}" : "Clé de la couche {i} sur {n}", { i, n }));
-      if (i === n) kdfDone++;
+      if (i === n) kdfDone = Math.min(derivs, kdfDone + 1);
       if (usesArgon || i === n) await frame();
     };
     const onData = async (d) => {
@@ -1782,7 +1827,7 @@ async function run() {
             await encryptBody(e, j.size, j.read, emit, onData);
           } else if (up) {
             // v1 → v2 : déchiffre vers un Blob local, puis rechiffre avec le même secret et le même nombre de passes.
-            const keys = await decryptKeys(j.info, method, secret, onKdf, cache);
+            const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
             const d = await makeDecryptor(j.info, keys);
             const tmp = makeSink();
             await decryptBody(d, j.start, j.size, j.read, (x) => tmp.emit(x), onData);
@@ -1790,7 +1835,7 @@ async function run() {
             const plain = tmp.blob();
             let ksu = upSets.get(upKey(j));
             if (!ksu) {
-              const sec = method === "pw" ? secret : { kind: j.info.mode === MODE_UH ? "uh" : "prf", key: secret.key, prfSalt: j.info.prfSalt, credId: j.info.credId };
+              const sec = method === "pw" ? secret : { kind: j.info.mode === MODE_UH ? "uh" : "prf", key: secretOf(j.info).key, prfSalt: j.info.prfSalt, credId: j.info.credId };
               ksu = await makeKeySet(method, sec, j.info.passes, onKdf);
               upSets.set(upKey(j), ksu);
             }
@@ -1799,7 +1844,7 @@ async function run() {
             await encryptBody(e, plain.size, async (o, n) => new Uint8Array(await plain.slice(o, o + n).arrayBuffer()), emit, onData);
             dataBase -= j.size - j.start; dataBase += plain.size;
           } else {
-            const keys = await decryptKeys(j.info, method, secret, onKdf, cache);
+            const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
             const d = await makeDecryptor(j.info, keys);
             await decryptBody(d, j.start, j.size, j.read, emit, onData);
           }
@@ -1821,6 +1866,7 @@ async function run() {
     setProgress(1, passes === 1 ? T("Passe 1 sur 1") : T("{n} passes sur {n}", { n: passes }));
 
     st.enc = enc; st.usedPasses = passes; st.usedMethod = method; st.outCount = jobs.length; st.outUp = up;
+    st.usedPassesMixed = !enc && new Set(jobs.map((j) => j.info.passes)).size > 1;
     if (method === "passkey") { if (enc) clearPasskey(); else if (secret && secret.key) secret.key.fill(0); }
     if (isText) {
       const bytes = new Uint8Array(await out.blob.arrayBuffer());
@@ -1974,7 +2020,7 @@ async function choosePasskey(mode /* "use" | "create" | "activate" */) {
       st.pkSel = Object.assign(sel, { prfSalt: p.prfSalt, name: p.name });
       toast(T("Passkey activée et prête"));
     } else {
-      const prfSalt = rnd(PRF_SALT);
+      const prfSalt = PRF_FIXED.slice();
       const r = mode === "create" ? await passkeyCreate(prfSalt, passkeyName($("pkName").value || pkDefaultName())) : await passkeyGet(null, prfSalt, "any");
       clearPasskey();
       if (r.pending) { st.pkPending = { credId: r.credId, uh: r.uh, name: r.name, prfSalt }; }
