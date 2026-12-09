@@ -1,13 +1,14 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v4";
+const VERSION = "allencrypt-v5";
 const SHARE_CACHE = "allencrypt-share";
 const FONT_CACHE = "allencrypt-fonts";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./i18n.js",
   "./vendor/libsodium-sumo.js",
   "./vendor/libsodium-wrappers-sumo.js",
   "./icons/logo-graphite.svg",
