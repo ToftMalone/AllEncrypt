@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Chiffre et déchiffre fichiers et messages directement dans ton navigateur. Rien ne quitte ton appareil.">
+<meta name="color-scheme" content="light dark">
+<title>AllEncrypt — chiffrer un fichier ou un message</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%236750A4'/%3E%3Cg fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6.5' y='11' width='11' height='8' rx='2'/%3E%3Cpath d='M9 11V8.5a3 3 0 0 1 6 0V11'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --p:#6750A4;--op:#FFFFFF;--pc:#EADDFF;--opc:#21005D;--sc:#E8DEF8;--osc:#1D192B;
+  --bg:#FEF7FF;--s1:#F7F2FA;--s2:#F3EDF7;--s3:#ECE6F0;--on:#1D1B20;--onv:#49454F;--ol:#79747E;--olv:#CAC4D0;
+  --err:#B3261E;--errc:#F9DEDC;--oerrc:#410E0B;
+  --mono:'Roboto Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --p:#D0BCFF;--op:#381E72;--pc:#4F378B;--opc:#EADDFF;--sc:#4A4458;--osc:#E8DEF8;
+  --bg:#141218;--s1:#1D1B20;--s2:#211F26;--s3:#2B2930;--on:#E6E0E9;--onv:#CAC4D0;--ol:#938F99;--olv:#49454F;
+  --err:#F2B8B5;--errc:#8C1D18;--oerrc:#F9DEDC;
+}}
+html,body{margin:0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+a{color:inherit}
+body{min-height:100vh;background:var(--bg);color:var(--on);font-family:'Roboto Flex',system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;transition:background-color .4s,color .4s;-webkit-font-smoothing:antialiased}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}65%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes snackin{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+.anim{animation:up .5s cubic-bezier(.2,0,0,1) both}
+.pop{animation:pop .6s cubic-bezier(.2,0,0,1) both}
+.breathe{animation:breathe 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.anim,.pop,.breathe{animation:none}}
+
+.btn{transition:box-shadow .2s,filter .2s,background-color .3s,color .3s,transform .12s;cursor:pointer;font-family:inherit;border:none;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover:not(:disabled){filter:brightness(1.07);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.38;cursor:default}
+.btn:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ghost{background:transparent;color:var(--p)}
+.ghost:hover:not(:disabled){background:color-mix(in srgb,var(--on) 8%,transparent)!important;box-shadow:none!important;filter:none!important}
+.filled{height:48px;padding:0 24px 0 20px;border-radius:24px;background:var(--p);color:var(--op)}
+.text-btn{height:44px;padding:0 16px;border-radius:22px}
+.icon-btn{flex:none;width:48px;height:48px;border-radius:24px;background:transparent;color:var(--onv)}
+.chip{height:40px;padding:0 16px 0 12px;border-radius:8px;border:1px solid var(--olv);background:transparent;color:var(--onv)}
+.chip[aria-pressed="true"]{border-color:transparent;background:var(--sc);color:var(--osc)}
+.tonal{height:40px;padding:0 16px;border-radius:20px;background:var(--sc);color:var(--osc)}
+.outlined{height:40px;padding:0 16px 0 12px;border-radius:8px;border:1px solid var(--olv);background:transparent;color:var(--on)}
+
+.drop{transition:background-color .25s,border-color .25s;border:2px dashed var(--olv);border-radius:20px;padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;cursor:pointer}
+.drop:hover,.drop.drag{background:color-mix(in srgb,var(--p) 6%,transparent)}
+.drop.drag{border-color:var(--p);background:color-mix(in srgb,var(--p) 10%,transparent)}
+.drop:focus-within{outline:2px solid var(--p);outline-offset:2px}
+
+.tf{position:relative;border:1px solid var(--ol);border-radius:4px;display:flex;transition:border-color .2s,box-shadow .2s}
+.tf:focus-within{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
+.tf:focus-within .tfl{color:var(--p)}
+.tf.bad{border-color:var(--err);box-shadow:inset 0 0 0 1px var(--err)}
+.tf.bad .tfl{color:var(--err)}
+.tfl{position:absolute;top:-9px;left:12px;padding:0 4px;background:var(--s1);font-size:12px;line-height:16px;color:var(--onv);transition:color .2s,background-color .4s}
+.tf textarea,.tf input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--on);font-family:inherit}
+.mono{font-family:var(--mono)!important}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+
+.tabs{display:flex;border-bottom:1px solid var(--olv);margin:-8px 0 0}
+.tab{flex:1;height:48px;border-radius:12px 12px 0 0;background:transparent;color:var(--onv);position:relative}
+.tab[aria-selected="true"]{color:var(--p)}
+.tab .ind{position:absolute;left:50%;bottom:0;height:3px;width:0;transform:translateX(-50%);border-radius:3px 3px 0 0;background:var(--p);transition:width .35s cubic-bezier(.2,0,0,1)}
+.tab[aria-selected="true"] .ind{width:56px}
+
+.badge{height:32px;padding:0 12px;border-radius:8px;background:var(--sc);color:var(--osc);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.badge.strong{background:var(--pc);color:var(--opc)}
+.badge.bad{background:var(--errc);color:var(--oerrc)}
+.note{margin:0;background:var(--s3);border-radius:16px;padding:12px 16px;font-size:14px;line-height:20px;color:var(--onv)}
+.errbox{margin:0;background:var(--errc);color:var(--oerrc);border-radius:16px;padding:12px 16px;font-size:14px;line-height:20px;display:flex;gap:10px;align-items:flex-start}
+.small{font-size:12px;line-height:16px;color:var(--onv)}
+
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:16px;border-radius:8px;margin:14px 0;cursor:pointer;background:var(--sc)}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:44px;border-radius:3px;background:var(--p);box-shadow:0 0 0 4px var(--s1);transition:transform .15s}
+.rng::-moz-range-thumb{width:6px;height:44px;border:none;border-radius:3px;background:var(--p);box-shadow:0 0 0 4px var(--s1)}
+.rng:active::-webkit-slider-thumb{transform:scaleX(.6)}
+.rng:focus-visible{outline:2px solid var(--p);outline-offset:4px}
+.bar{flex:1;height:4px;border-radius:2px;background:var(--olv);transition:background-color .3s}
+
+.snack{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--on);color:var(--bg);border-radius:4px;padding:14px 16px;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.25);max-width:calc(100vw - 32px);animation:snackin .35s cubic-bezier(.2,0,0,1) both;z-index:10}
+
+dialog{border:none;border-radius:28px;padding:24px;max-width:560px;width:calc(100vw - 32px);background:var(--s3);color:var(--on);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{margin:0 0 16px;font-size:24px;line-height:32px;font-weight:400}
+dialog ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+dialog li{display:flex;gap:12px;font-size:14px;line-height:20px;color:var(--onv)}
+dialog li b{color:var(--on);font-weight:500}
+dialog li .ic{flex:none;width:32px;height:32px;border-radius:10px;background:var(--pc);color:var(--opc);display:flex;align-items:center;justify-content:center}
+dialog code{font-family:var(--mono);font-size:12px}
+</style>
+</head>
+<body>
+
+<header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;flex-wrap:wrap">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div style="width:40px;height:40px;border-radius:12px;background:var(--pc);color:var(--opc);display:flex;align-items:center;justify-content:center;transition:background-color .4s">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>
+    </div>
+    <span style="font-size:22px;font-weight:500;letter-spacing:-.2px">AllEncrypt</span>
+  </div>
+  <button id="howBtn" class="btn ghost" style="height:48px;padding:0 16px;border-radius:24px">Comment ça marche</button>
+</header>
+
+<main style="flex:1;display:flex;justify-content:center;padding:40px 16px 32px">
+  <div style="width:100%;max-width:560px;display:flex;flex-direction:column;gap:24px">
+
+    <div class="anim" style="display:flex;flex-direction:column;gap:8px">
+      <h1 id="headline" style="margin:0;font-size:40px;line-height:48px;font-weight:400;letter-spacing:-.5px">Chiffre ou déchiffre tes fichiers.</h1>
+      <p style="margin:0;font-size:16px;line-height:24px;color:var(--onv)">Directement dans ton navigateur. Rien ne quitte ton appareil.</p>
+    </div>
+
+    <section style="background:var(--s1);border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:20px;transition:background-color .4s">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div id="dots" style="display:flex;gap:6px;align-items:center" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <span id="stepLabel" style="font-size:12px;font-weight:500;letter-spacing:.5px;color:var(--onv)"></span>
+      </div>
+
+      <!-- ÉTAPE 1 : entrée -->
+      <div id="s1" class="anim" style="display:flex;flex-direction:column;gap:16px">
+        <div class="tabs" role="tablist" aria-label="Que veux-tu protéger ?">
+          <button id="tabFile" class="btn ghost tab" role="tab" aria-selected="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            Fichier<span class="ind"></span>
+          </button>
+          <button id="tabText" class="btn ghost tab" role="tab" aria-selected="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>
+            Message<span class="ind"></span>
+          </button>
+        </div>
+
+        <div id="filePane" style="display:flex;flex-direction:column;gap:16px">
+          <label id="drop" class="drop">
+            <input id="fileInput" class="sr" type="file">
+            <span class="breathe" style="width:64px;height:64px;border-radius:20px;background:var(--pc);color:var(--opc);display:flex;align-items:center;justify-content:center">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+            </span>
+            <span style="font-size:16px;font-weight:500">Glisse un fichier ici</span>
+            <span style="font-size:14px;color:var(--onv)">ou <span style="color:var(--p);font-weight:500;text-decoration:underline;text-underline-offset:3px">parcours tes fichiers</span> · traité par blocs</span>
+            <span class="small" style="max-width:340px">Un fichier .enc sera déchiffré, tout autre fichier sera chiffré.</span>
+          </label>
+          <div id="fileDemos" style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap">
+            <button id="demoEnc" class="btn ghost text-btn">Exemple à chiffrer</button>
+            <button id="demoDec" class="btn ghost text-btn">Exemple à déchiffrer</button>
+          </div>
+          <div id="fileCard" class="anim" hidden style="display:flex;align-items:center;gap:16px;background:var(--s3);border-radius:16px;padding:12px 8px 12px 16px">
+            <span style="flex:none;width:40px;height:40px;border-radius:12px;background:var(--pc);color:var(--opc);display:flex;align-items:center;justify-content:center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            </span>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+              <span id="fileName" style="font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+              <span id="fileSize" style="font-size:13px;color:var(--onv)"></span>
+            </div>
+            <span id="modeBadge" class="badge pop"></span>
+            <button id="clearFile" class="btn ghost icon-btn" aria-label="Retirer le fichier">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="textPane" class="anim" hidden style="display:flex;flex-direction:column;gap:12px">
+          <div class="tf" style="margin-top:8px">
+            <label for="msg" class="tfl">Message</label>
+            <textarea id="msg" rows="6" placeholder="Écris un message, ou colle un message chiffré pour le lire" spellcheck="false" style="resize:vertical;min-height:152px;padding:16px;font-size:16px;line-height:22px;word-break:break-word"></textarea>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:32px">
+            <span id="textBadge" class="badge pop" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>
+              <span id="textBadgeLabel"></span>
+            </span>
+            <span id="textHint" class="small">Un message chiffré commence par AE1: et est reconnu tout seul.</span>
+            <span id="textCount" style="font-size:12px;color:var(--onv);font-variant-numeric:tabular-nums;margin-left:auto"></span>
+          </div>
+          <div style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap">
+            <button id="demoTextEnc" class="btn ghost text-btn">Exemple à chiffrer</button>
+            <button id="demoTextDec" class="btn ghost text-btn">Exemple chiffré</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end">
+          <button id="next" class="btn filled" style="padding:0 28px" disabled>Continuer</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 2 : secret -->
+      <div id="s2" class="anim" hidden style="display:flex;flex-direction:column;gap:20px">
+        <div role="group" aria-label="Méthode" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="chipPw" class="btn chip" aria-pressed="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01"/></svg>
+            Mot de passe
+          </button>
+          <button id="chipKey" class="btn chip" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>
+            <span id="keyChipLabel">Clé publique</span>
+          </button>
+        </div>
+
+        <div id="pwPane" style="display:flex;flex-direction:column;gap:12px">
+          <div id="pwTf" class="tf" style="height:56px;align-items:center;padding-right:4px">
+            <label for="pw" class="tfl">Mot de passe</label>
+            <input id="pw" type="password" autocomplete="new-password" spellcheck="false" style="height:100%;padding:0 16px;font-size:16px">
+            <button id="toggleShow" class="btn ghost icon-btn" aria-label="Afficher le mot de passe">
+              <svg id="eyeOff" hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              <svg id="eyeOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div id="strength" hidden style="display:flex;align-items:center;gap:12px">
+            <div style="flex:1;display:flex;gap:4px"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></div>
+            <span id="strengthLabel" style="flex:none;font-size:12px;font-weight:500;color:var(--onv);min-width:64px;text-align:right"></span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span id="pwHelp" class="small" style="flex:1 1 240px"></span>
+            <button id="genPw" class="btn outlined">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--p)" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
+              Générer
+            </button>
+          </div>
+        </div>
+
+        <div id="keyPane" hidden style="display:flex;flex-direction:column;gap:12px">
+          <div id="keyTf" class="tf">
+            <label for="key" id="keyFieldLabel" class="tfl">Clé publique du destinataire</label>
+            <textarea id="key" rows="3" spellcheck="false" class="mono" style="resize:none;padding:16px;font-size:13px;line-height:20px;word-break:break-all"></textarea>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span id="keyHelp" class="small" style="flex:1 1 240px"></span>
+            <button id="genKey" class="btn tonal">Générer une paire de clés</button>
+          </div>
+          <div id="privPanel" class="anim" hidden style="display:flex;flex-direction:column;gap:10px;background:var(--s3);border-radius:16px;padding:16px">
+            <span style="font-size:14px;font-weight:500">Ta nouvelle clé privée — à garder secrète</span>
+            <code id="privKey" style="font-family:var(--mono);font-size:13px;line-height:20px;word-break:break-all;color:var(--on)"></code>
+            <span class="small">La clé publique ci-dessus peut être partagée librement. Seule cette clé privée permet de déchiffrer : sauvegarde-la maintenant, elle ne sera plus affichée après « Recommencer ».</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+              <button id="copyPriv" class="btn ghost text-btn">Copier</button>
+              <button id="savePriv" class="btn tonal">Enregistrer en .txt</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="passesPane" style="display:flex;flex-direction:column;gap:12px;padding-top:4px">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px">
+            <label for="passes" style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:16px;font-weight:500">Passes de chiffrement</span>
+              <span class="small">Chaque passe ajoute une couche avec sa propre clé.</span>
+            </label>
+            <span id="passesVal" style="flex:none;min-width:64px;height:40px;padding:0 12px;border-radius:12px;background:var(--pc);color:var(--opc);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center">×1</span>
+          </div>
+          <input id="passes" class="rng" type="range" min="1" max="64" step="1" value="1">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--onv);font-variant-numeric:tabular-nums;gap:8px">
+            <span>1 · rapide</span>
+            <span id="passesHint" style="text-align:center">1 couche</span>
+            <span>64 · maximal</span>
+          </div>
+        </div>
+        <p id="decNote" class="note" hidden></p>
+
+        <p id="err" class="errbox" role="alert" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:0"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>
+          <span id="errText"></span>
+        </p>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <button id="back" class="btn ghost" style="height:48px;padding:0 16px 0 12px;border-radius:24px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            Retour
+          </button>
+          <button id="start" class="btn filled" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>
+            <span id="actionLabel">Chiffrer</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 3 : traitement -->
+      <div id="s3" class="anim" hidden style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px 0 8px;text-align:center">
+        <div style="position:relative;width:128px;height:128px">
+          <svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true" style="transform:rotate(-90deg)">
+            <circle cx="64" cy="64" r="52" fill="none" stroke="var(--s3)" stroke-width="10"/>
+            <circle id="ring" cx="64" cy="64" r="52" fill="none" stroke="var(--p)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .15s linear"/>
+          </svg>
+          <span id="progLabel" role="status" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:500;font-variant-numeric:tabular-nums">0 %</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span id="workingLabel" style="font-size:18px;font-weight:500">Chiffrement en cours…</span>
+          <span id="inputName" style="font-size:14px;color:var(--onv);word-break:break-all"></span>
+        </div>
+        <span id="passLabel" class="badge" style="font-variant-numeric:tabular-nums"></span>
+        <span style="font-size:12px;color:var(--onv);font-family:var(--mono)">XChaCha20-Poly1305 · par blocs de 64 Ko</span>
+      </div>
+
+      <!-- ÉTAPE 4 : terminé -->
+      <div id="s4" hidden style="display:flex;flex-direction:column;align-items:center;gap:20px;padding:8px 0;text-align:center">
+        <span class="pop" style="width:80px;height:80px;border-radius:28px;background:var(--pc);color:var(--opc);display:flex;align-items:center;justify-content:center">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <div class="anim" style="display:flex;flex-direction:column;gap:6px;animation-delay:.15s">
+          <h2 id="doneTitle" style="margin:0;font-size:24px;line-height:32px;font-weight:400"></h2>
+          <span id="outName" style="font-size:14px;color:var(--onv);font-family:var(--mono);word-break:break-all"></span>
+          <span id="doneSub" style="font-size:13px;color:var(--onv)"></span>
+        </div>
+        <div id="outText" class="anim" hidden style="align-self:stretch;text-align:left;background:var(--s3);border-radius:16px;padding:16px;max-height:240px;overflow:auto;font-size:16px;line-height:22px;word-break:break-all;white-space:pre-wrap;animation-delay:.2s;user-select:all"></div>
+        <p id="tip" class="note anim" hidden style="animation-delay:.25s"></p>
+        <div class="anim" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;animation-delay:.3s">
+          <button id="reset" class="btn ghost" style="height:48px;padding:0 16px 0 12px;border-radius:24px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+            Recommencer
+          </button>
+          <button id="download" class="btn filled">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>
+            Télécharger
+          </button>
+          <button id="copy" class="btn filled">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            Copier
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer style="padding:16px 24px 28px;text-align:center;font-size:12px;line-height:18px;color:var(--onv)">AllEncrypt · chiffrement côté client · XChaCha20-Poly1305 · Argon2id · X25519 · Code source ouvert</footer>
+
+<div id="snack" class="snack" role="status" hidden></div>
+
+<dialog id="how" aria-labelledby="howTitle">
+  <h2 id="howTitle">Comment ça marche</h2>
+  <ul>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><b>Tout se passe ici.</b> Le chiffrement tourne dans ton navigateur (libsodium en WebAssembly). Aucun fichier, message ni secret n'est envoyé où que ce soit — la page interdit même toute connexion sortante.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span><b>Par couches.</b> Chaque passe chiffre les données avec XChaCha20-Poly1305 et sa propre clé. Les données sont traitées par blocs de 64 Ko, chacun authentifié : la moindre modification est détectée.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01"/></svg></span><span><b>Mot de passe.</b> Chaque couche dérive sa clé du mot de passe avec Argon2id (64 Mo de mémoire, sel distinct), ce qui rend les attaques par force brute très coûteuses.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><span><b>Clé publique.</b> Chiffre pour quelqu'un avec sa clé publique (<code>AEPK:…</code>) : seul le détenteur de la clé privée (<code>AESK:…</code>) pourra ouvrir le fichier. Échange de clés X25519, une clé éphémère par couche.</span></li>
+    <li><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span><span><b>Détection automatique.</b> Un fichier <code>.enc</code> ou un message commençant par <code>AE1:</code> est déchiffré ; tout le reste est chiffré. Le nombre de passes est inscrit dans l'en-tête.</span></li>
+  </ul>
+  <div style="display:flex;justify-content:flex-end;margin-top:20px">
+    <button id="howClose" class="btn ghost text-btn">Compris</button>
+  </div>
+</dialog>
+
+<script src="vendor/libsodium-sumo.js"></script>
+<script src="vendor/libsodium-wrappers-sumo.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   AllEncrypt — format AE1
+   ---------------------------------------------------------------------
+   En-tête (petit-boutiste) :
+     0  "AE1"            octets magiques
+     3  version = 1
+     4  mode : 1 = mot de passe (Argon2id), 2 = clé publique (X25519)
+     5  passes : 1..64
+     6  taille de bloc (u32) = 65536
+     mode 1 : 10 opslimit (u32), 14 memlimit en Kio (u32), puis 16 o de sel par passe
+     mode 2 : 32 o de clé publique éphémère par passe
+     puis 24 o d'en-tête secretstream par passe
+   Corps : blocs de 64 Kio ; chaque bloc traverse les couches 1→n
+   (crypto_secretstream_xchacha20poly1305, +17 o par couche).
+   Données associées de chaque bloc : BLAKE2b-256(en-tête).
+   Le dernier bloc porte TAG_FINAL dans chaque couche (anti-troncature).
+   Message : "AE1:" + base64url(fichier chiffré).
+   ===================================================================== */
+const MAGIC = [0x41, 0x45, 0x31], VERSION = 1, MODE_PW = 1, MODE_PK = 2;
+const CHUNK = 65536, SALT = 16, SSH = 24, ABYTES = 17;
+const ARGON_OPS = 3, ARGON_MEM_KIB = 65536;
+const MAX_PASSES = 64;
+const PK_CONTEXT = "AllEncrypt-AE1-X25519-v1";
+const BATCH = 64; // blocs lus d'un coup (4 Mio)
+
+class UserError extends Error {}
+
+let sodium = null;
+const sodiumReady = (window.sodium && window.sodium.ready
+  ? window.sodium.ready.then(() => (sodium = window.sodium))
+  : Promise.reject(new Error("libsodium introuvable")));
+sodiumReady.catch(() => {});
+
+const te = new TextEncoder();
+const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+const w32 = (b, o, v) => { b[o] = v & 255; b[o + 1] = (v >>> 8) & 255; b[o + 2] = (v >>> 16) & 255; b[o + 3] = (v >>> 24) & 255; };
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+function concat(arrs) {
+  let n = 0; for (const a of arrs) n += a.length;
+  const out = new Uint8Array(n); let o = 0;
+  for (const a of arrs) { out.set(a, o); o += a.length; }
+  return out;
+}
+
+/* ---------- base64url (sans dépendance, pour la détection) ---------- */
+const B64U = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const B64R = new Int16Array(128).fill(-1);
+for (let i = 0; i < 64; i++) B64R[B64U.charCodeAt(i)] = i;
+B64R[43] = 62; B64R[47] = 63; // accepte aussi + et /
+function b64uEncode(bytes) {
+  let s = "";
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) s += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64uDecode(str) {
+  const s = str.replace(/=+$/, "");
+  if (s.length % 4 === 1) return null;
+  const out = new Uint8Array(Math.floor(s.length * 3 / 4));
+  let buf = 0, bits = 0, o = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i), v = c < 128 ? B64R[c] : -1;
+    if (v < 0) return null;
+    buf = (buf << 6) | v; bits += 6;
+    if (bits >= 8) { bits -= 8; out[o++] = (buf >> bits) & 255; }
+  }
+  return out;
+}
+
+/* ---------- en-tête ---------- */
+function parseHeader(b) {
+  if (!b || b.length < 10) return null;
+  if (b[0] !== MAGIC[0] || b[1] !== MAGIC[1] || b[2] !== MAGIC[2] || b[3] !== VERSION) return null;
+  const mode = b[4], passes = b[5], chunk = u32(b, 6);
+  if ((mode !== MODE_PW && mode !== MODE_PK) || passes < 1 || passes > MAX_PASSES) return null;
+  if (chunk < 1024 || chunk > 16 * 1024 * 1024) return null;
+  let o = 10, ops = 0, memKib = 0;
+  if (mode === MODE_PW) {
+    if (b.length < 18) return null;
+    ops = u32(b, 10); memKib = u32(b, 14); o = 18;
+    if (ops < 1 || ops > 10 || memKib < 8192 || memKib > 1048576) return null;
+  }
+  const per = (mode === MODE_PW ? SALT : 32) + SSH;
+  const len = o + passes * per;
+  if (b.length < len) return null;
+  const params = [], ssh = [];
+  for (let i = 0; i < passes; i++) {
+    const n = mode === MODE_PW ? SALT : 32;
+    params.push(b.slice(o, o + n)); o += n;
+  }
+  for (let i = 0; i < passes; i++) { ssh.push(b.slice(o, o + SSH)); o += SSH; }
+  return { mode, passes, chunk, ops, memKib, params, ssh, len, bytes: b.slice(0, len) };
+}
+const maxHeaderLen = 18 + MAX_PASSES * (32 + SSH);
+
+/* ---------- clés ---------- */
+function kdfPw(password, salt, ops, memKib) {
+  return sodium.crypto_pwhash(32, te.encode(password.normalize("NFC")), salt, ops, memKib * 1024, sodium.crypto_pwhash_ALG_ARGON2ID13);
+}
+function kdfPk(shared, epk, rpk) {
+  return sodium.crypto_generichash(32, concat([shared, epk, rpk]), te.encode(PK_CONTEXT));
+}
+function parseKey(str, want /* "pub" | "priv" */) {
+  let s = (str || "").replace(/\s+/g, "");
+  const m = /^AE(PK|SK):(.*)$/i.exec(s);
+  if (m) {
+    const t = m[1].toUpperCase();
+    if (t === "SK" && want === "pub") throw new UserError("Tu as collé une clé privée (AESK:…). Pour chiffrer, il faut la clé publique du destinataire (AEPK:…).");
+    if (t === "PK" && want === "priv") throw new UserError("Ceci est une clé publique (AEPK:…). Pour déchiffrer, il faut ta clé privée (AESK:…).");
+    s = m[2];
+  }
+  const k = b64uDecode(s);
+  if (!k || k.length !== 32) throw new UserError(want === "pub" ? "Clé publique invalide : elle doit ressembler à AEPK:… (43 caractères après les deux-points)." : "Clé privée invalide : elle doit ressembler à AESK:… (43 caractères après les deux-points).");
+  return k;
+}
+const fmtPub = (k) => "AEPK:" + b64uEncode(k);
+const fmtPriv = (k) => "AESK:" + b64uEncode(k);
+
+/* ---------- préparation des couches ---------- */
+// onKdf(i, n) est appelé après chaque dérivation de clé.
+async function makeEncryptor(method, secret, passes, onKdf) {
+  const mode = method === "pw" ? MODE_PW : MODE_PK;
+  const rpk = mode === MODE_PK ? parseKey(secret, "pub") : null;
+  const params = [], keys = [];
+  for (let i = 0; i < passes; i++) {
+    if (mode === MODE_PW) {
+      const salt = sodium.randombytes_buf(SALT);
+      params.push(salt);
+      keys.push(kdfPw(secret, salt, ARGON_OPS, ARGON_MEM_KIB));
+    } else {
+      const kp = sodium.crypto_box_keypair();
+      const shared = sodium.crypto_scalarmult(kp.privateKey, rpk);
+      params.push(kp.publicKey);
+      keys.push(kdfPk(shared, kp.publicKey, rpk));
+      sodium.memzero(shared); sodium.memzero(kp.privateKey);
+    }
+    await onKdf(i + 1, passes);
+  }
+  const states = [], ssh = [];
+  for (const k of keys) {
+    const r = sodium.crypto_secretstream_xchacha20poly1305_init_push(k);
+    states.push(r.state); ssh.push(r.header); sodium.memzero(k);
+  }
+  const head = new Uint8Array(mode === MODE_PW ? 18 : 10);
+  head.set(MAGIC, 0); head[3] = VERSION; head[4] = mode; head[5] = passes; w32(head, 6, CHUNK);
+  if (mode === MODE_PW) { w32(head, 10, ARGON_OPS); w32(head, 14, ARGON_MEM_KIB); }
+  const header = concat([head, ...params, ...ssh]);
+  return { header, states, passes, chunk: CHUNK, ad: sodium.crypto_generichash(32, header) };
+}
+
+async function makeDecryptor(info, method, secret, onKdf) {
+  const keys = [];
+  if (info.mode === MODE_PW) {
+    if (method !== "pw") throw new UserError("Ce contenu a été chiffré avec un mot de passe.");
+    for (let i = 0; i < info.passes; i++) {
+      keys.push(kdfPw(secret, info.params[i], info.ops, info.memKib));
+      await onKdf(i + 1, info.passes);
+    }
+  } else {
+    if (method !== "key") throw new UserError("Ce contenu a été chiffré pour une clé publique : il faut la clé privée correspondante.");
+    const sk = parseKey(secret, "priv");
+    const rpk = sodium.crypto_scalarmult_base(sk);
+    for (let i = 0; i < info.passes; i++) {
+      let shared;
+      try { shared = sodium.crypto_scalarmult(sk, info.params[i]); }
+      catch (e) { throw new UserError("En-tête invalide : clé éphémère incorrecte."); }
+      keys.push(kdfPk(shared, info.params[i], rpk));
+      sodium.memzero(shared);
+      await onKdf(i + 1, info.passes);
+    }
+    sodium.memzero(sk);
+  }
+  const states = keys.map((k, i) => {
+    const st = sodium.crypto_secretstream_xchacha20poly1305_init_pull(info.ssh[i], k);
+    sodium.memzero(k);
+    return st;
+  });
+  return { states, passes: info.passes, chunk: info.chunk, ad: sodium.crypto_generichash(32, info.bytes) };
+}
+
+/* ---------- flux ---------- */
+// read(off, len) -> Promise<Uint8Array> ; emit(Uint8Array) ; onData(doneBytes)
+async function encryptBody(enc, size, read, emit, onData) {
+  const S = sodium, push = S.crypto_secretstream_xchacha20poly1305_push;
+  const TAG_MSG = S.crypto_secretstream_xchacha20poly1305_TAG_MESSAGE, TAG_FIN = S.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
+  const total = Math.max(1, Math.ceil(size / enc.chunk));
+  let idx = 0, off = 0;
+  while (idx < total) {
+    const want = Math.min(size - off, enc.chunk * BATCH);
+    const buf = want > 0 ? await read(off, want) : new Uint8Array(0);
+    if (buf.length !== want) throw new Error("Lecture du fichier incomplète.");
+    let p = 0;
+    do {
+      const piece = buf.subarray(p, Math.min(p + enc.chunk, buf.length));
+      p += enc.chunk; idx++;
+      const tag = idx === total ? TAG_FIN : TAG_MSG;
+      let data = piece;
+      for (let l = 0; l < enc.passes; l++) data = push(enc.states[l], data, enc.ad, tag);
+      emit(data);
+    } while (p < buf.length);
+    off += want;
+    await onData(off);
+  }
+}
+
+async function decryptBody(dec, start, size, read, emit, onData) {
+  const S = sodium, pull = S.crypto_secretstream_xchacha20poly1305_pull;
+  const TAG_FIN = S.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
+  const cchunk = dec.chunk + ABYTES * dec.passes;
+  const bodyLen = size - start;
+  if (bodyLen < ABYTES * dec.passes) throw new UserError("Contenu tronqué ou endommagé.");
+  const total = Math.ceil(bodyLen / cchunk);
+  let idx = 0, off = start;
+  while (idx < total) {
+    const want = Math.min(size - off, cchunk * BATCH);
+    const buf = await read(off, want);
+    if (buf.length !== want) throw new Error("Lecture du fichier incomplète.");
+    let p = 0;
+    while (p < buf.length) {
+      const piece = buf.subarray(p, Math.min(p + cchunk, buf.length));
+      p += cchunk;
+      const last = ++idx === total;
+      if (piece.length < ABYTES * dec.passes) throw new UserError("Contenu tronqué ou endommagé.");
+      let data = piece;
+      for (let l = dec.passes - 1; l >= 0; l--) {
+        let r = false;
+        try { r = pull(dec.states[l], data, dec.ad); } catch (e) { r = false; }
+        if (!r) throw new UserError(idx === 1
+          ? (dec.mode === MODE_PK ? "Clé privée incorrecte, ou contenu modifié." : "Mot de passe incorrect, ou contenu modifié.")
+          : "Le contenu a été modifié ou endommagé : déchiffrement interrompu.");
+        if ((r.tag === TAG_FIN) !== last) throw new UserError("Contenu tronqué ou réordonné : déchiffrement interrompu.");
+        data = r.message;
+      }
+      emit(data);
+    }
+    off += want;
+    await onData(off - start);
+  }
+}
+
+/* Collecteur de sortie : regroupe les morceaux en Blobs pour limiter la mémoire JS. */
+function makeSink() {
+  let parts = [], partBytes = 0;
+  const blobs = [];
+  return {
+    emit(d) { parts.push(d); partBytes += d.length; if (partBytes >= 16 * 1024 * 1024) this.flush(); },
+    flush() { if (parts.length) { blobs.push(new Blob(parts)); parts = []; partBytes = 0; } },
+    blob(type) { this.flush(); return new Blob(blobs, { type: type || "application/octet-stream" }); },
+  };
+}
+
+/* ---------- état de l'interface ---------- */
+const $ = (id) => document.getElementById(id);
+const st = {
+  kind: "file", step: 1, file: null, fileInfo: null, fileBad: false,
+  text: "", textInfo: null,
+  method: "pw", pw: "", show: false, key: "", priv: "", passes: 1,
+  prog: 0, err: "", out: null, outName: "", outText: "", outUrl: null,
+  enc: true, usedPasses: 1, usedMethod: "pw", demoPw: "",
+};
+
+const DEMO_PLAIN = "On se retrouve demain à 18 h devant la gare. Prends le dossier bleu.";
+const DEMO_PW = "exemple-allencrypt";
+
+function fmtSize(b) {
+  if (b < 1024) return b + " o";
+  const u = ["Ko", "Mo", "Go", "To"]; let i = -1;
+  do { b /= 1024; i++; } while (b >= 1024 && i < u.length - 1);
+  return b.toFixed(1).replace(".", ",") + " " + u[i];
+}
+function randomString(n, set) {
+  let s = "";
+  for (let i = 0; i < n; i++) s += set[sodium.randombytes_uniform(set.length)];
+  return s;
+}
+function sniffText(t) {
+  const s = t.replace(/\s+/g, "");
+  if (!/^AE1:[A-Za-z0-9_-]{16,}$/.test(s)) return null;
+  let L = Math.min(s.length - 4, Math.ceil(maxHeaderLen * 4 / 3) + 4);
+  if (L % 4 === 1) L--;
+  return parseHeader(b64uDecode(s.slice(4, 4 + L)));
+}
+function isEnc() {
+  return st.kind === "text" ? !st.textInfo : !(st.file && /\.enc$/i.test(st.file.name));
+}
+function decInfo() { return st.kind === "text" ? st.textInfo : st.fileInfo; }
+function hasInput() { return st.kind === "text" ? st.text.trim().length > 0 : !!st.file; }
+
+let snackTimer;
+function toast(t) {
+  const el = $("snack");
+  el.hidden = true; void el.offsetWidth;
+  el.textContent = t; el.hidden = false;
+  clearTimeout(snackTimer); snackTimer = setTimeout(() => (el.hidden = true), 3200);
+}
+function show(el, on) { el.hidden = !on; }
+
+function strength(pw) {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 14) score++;
+  if (pw.length >= 20) score++;
+  const cls = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
+  if (cls >= 3 && pw.length >= 8) score++;
+  return Math.min(4, score);
+}
+
+function render() {
+  const isText = st.kind === "text";
+  const enc = isEnc();
+  const inp = hasInput();
+  const info = decInfo();
+
+  $("headline").textContent = !inp
+    ? (isText ? "Chiffre ou lis un message." : "Chiffre ou déchiffre tes fichiers.")
+    : isText ? (enc ? "Chiffre ton message." : "Déchiffre ton message.")
+             : (enc ? "Chiffre ton fichier." : "Déchiffre ton fichier.");
+
+  // indicateur d'étape
+  const dotIdx = Math.min(st.step, 3);
+  [...$("dots").children].forEach((d, i) => {
+    const n = i + 1;
+    d.style.cssText = "display:block;height:8px;border-radius:4px;transition:width .45s cubic-bezier(.2,0,0,1),background-color .3s;width:" +
+      (n === dotIdx ? "28px" : "8px") + ";background:" + (n <= dotIdx ? "var(--p)" : "var(--olv)");
+  });
+  const names = [isText ? "Message" : "Fichier", "Secret", "Traitement", "Terminé"];
+  $("stepLabel").textContent = "ÉTAPE " + dotIdx + " SUR 3 · " + names[st.step - 1].toUpperCase();
+  for (let i = 1; i <= 4; i++) show($("s" + i), st.step === i);
+
+  // étape 1
+  $("tabFile").setAttribute("aria-selected", String(!isText));
+  $("tabText").setAttribute("aria-selected", String(isText));
+  show($("filePane"), !isText); show($("textPane"), isText);
+  show($("drop"), !st.file); show($("fileDemos"), !st.file); show($("fileCard"), !!st.file);
+  if (st.file) {
+    $("fileName").textContent = st.file.name;
+    $("fileSize").textContent = fmtSize(st.file.size);
+    const mb = $("modeBadge");
+    mb.className = "badge pop" + (st.fileBad ? " bad" : "");
+    mb.textContent = st.fileBad ? "Fichier .enc illisible" : enc ? "Sera chiffré" : "Sera déchiffré";
+  }
+  const hasText = st.text.trim().length > 0;
+  show($("textBadge"), hasText); show($("textHint"), !hasText);
+  $("textBadge").className = "badge pop" + (st.textInfo ? " strong" : "");
+  $("textBadgeLabel").textContent = st.textInfo ? "Message chiffré détecté · sera déchiffré" : "Sera chiffré";
+  $("msg").classList.toggle("mono", !!st.textInfo);
+  $("msg").style.fontSize = st.textInfo ? "13px" : "16px";
+  $("textCount").textContent = st.text.length ? st.text.length.toLocaleString("fr-FR") + " caractères" : "";
+  $("next").disabled = !inp || (!isText && st.fileBad);
+
+  // étape 2
+  const lockMode = !enc && info ? info.mode : 0;
+  $("chipPw").setAttribute("aria-pressed", String(st.method === "pw"));
+  $("chipKey").setAttribute("aria-pressed", String(st.method === "key"));
+  $("chipPw").disabled = lockMode === MODE_PK;
+  $("chipKey").disabled = lockMode === MODE_PW;
+  $("keyChipLabel").textContent = enc ? "Clé publique" : "Clé privée";
+  show($("pwPane"), st.method === "pw"); show($("keyPane"), st.method === "key");
+  const pwEl = $("pw");
+  pwEl.type = st.show ? "text" : "password";
+  pwEl.classList.toggle("mono", st.show);
+  show($("eyeOff"), st.show); show($("eyeOn"), !st.show);
+  $("toggleShow").setAttribute("aria-label", st.show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+  const sc = strength(st.pw);
+  show($("strength"), enc && st.pw.length > 0);
+  [...document.querySelectorAll("#strength .bar")].forEach((b, i) => {
+    b.style.background = i < sc ? (sc <= 1 ? "var(--ol)" : "var(--p)") : "var(--olv)";
+  });
+  $("strengthLabel").textContent = ["Trop court", "Faible", "Correct", "Solide", "Excellent"][sc];
+  $("pwHelp").textContent = enc
+    ? "Sans ce mot de passe, " + (isText ? "le message est illisible" : "le fichier est irrécupérable") + "."
+    : (st.demoPw ? "Mot de passe de l'exemple pré-rempli : « " + st.demoPw + " »." : "Le mot de passe utilisé lors du chiffrement.");
+  show($("genPw"), enc); show($("genKey"), enc);
+  $("keyFieldLabel").textContent = enc ? "Clé publique du destinataire" : "Ta clé privée";
+  $("key").placeholder = enc ? "AEPK:…" : "AESK:…";
+  $("keyHelp").textContent = enc
+    ? "Seul le détenteur de la clé privée associée pourra ouvrir " + (isText ? "le message." : "le fichier.")
+    : "Elle ne quitte jamais ton appareil.";
+  show($("privPanel"), enc && !!st.priv);
+  $("privKey").textContent = st.priv;
+  show($("passesPane"), enc); show($("decNote"), !enc);
+  if (!enc && info) $("decNote").textContent = "Le nombre de passes (×" + info.passes + ") est lu dans l'en-tête : rien à régler.";
+  $("passesVal").textContent = "×" + st.passes;
+  const pct = ((st.passes - 1) / 63 * 100).toFixed(1);
+  $("passes").style.background = "linear-gradient(to right, var(--p) 0%, var(--p) " + pct + "%, var(--sc) " + pct + "%, var(--sc) 100%)";
+  $("passesHint").textContent = st.passes === 1 ? "1 couche" : st.passes + " couches · ~×" + st.passes + " en temps";
+  show($("err"), !!st.err); $("errText").textContent = st.err;
+  $("pwTf").classList.toggle("bad", !!st.err && st.method === "pw");
+  $("keyTf").classList.toggle("bad", !!st.err && st.method === "key");
+  $("start").disabled = st.method === "pw" ? st.pw.length === 0 : st.key.trim().length === 0;
+  $("actionLabel").textContent = enc ? "Chiffrer" : "Déchiffrer";
+
+  // étape 4
+  if (st.step === 4) {
+    $("doneTitle").textContent = isText ? (st.enc ? "Message chiffré" : "Message déchiffré") : (st.enc ? "Fichier chiffré" : "Fichier déchiffré");
+    show($("outName"), !isText); $("outName").textContent = st.outName;
+    $("doneSub").textContent = st.enc
+      ? (st.usedPasses === 1 ? "1 passe de chiffrement" : st.usedPasses + " passes de chiffrement")
+      : (st.usedPasses === 1 ? "1 couche retirée" : st.usedPasses + " couches retirées");
+    show($("outText"), isText);
+    $("outText").textContent = st.outText;
+    $("outText").classList.toggle("mono", isText && st.enc);
+    $("outText").style.fontSize = st.enc ? "13px" : "16px";
+    const tip = st.enc
+      ? (st.usedMethod === "pw"
+          ? (isText ? "Envoie le message chiffré où tu veux, et le mot de passe par un autre canal." : "Partage le mot de passe par un autre canal que le fichier.")
+          : "Seul le détenteur de la clé privée pourra " + (isText ? "lire ce message." : "ouvrir ce fichier."))
+      : "";
+    show($("tip"), !!tip); $("tip").textContent = tip;
+    show($("download"), !isText); show($("copy"), isText);
+  }
+}
+
+/* ---------- actions ---------- */
+async function pickFile(f) {
+  if (!f) return;
+  st.file = f; st.fileInfo = null; st.fileBad = false; st.err = ""; st.demoPw = "";
+  if (/\.enc$/i.test(f.name)) {
+    try {
+      const head = new Uint8Array(await f.slice(0, maxHeaderLen).arrayBuffer());
+      st.fileInfo = parseHeader(head);
+    } catch (e) { st.fileInfo = null; }
+    st.fileBad = !st.fileInfo;
+    if (st.fileInfo) st.method = st.fileInfo.mode === MODE_PK ? "key" : "pw";
+    if (st.fileBad) toast("Ce fichier .enc n'a pas été créé par AllEncrypt (ou il est endommagé).");
+  }
+  render();
+}
+function setText(v) {
+  st.text = v; st.textInfo = sniffText(v); st.demoPw = "";
+  if (st.textInfo) st.method = st.textInfo.mode === MODE_PK ? "key" : "pw";
+  render();
+}
+
+// Chiffre des octets en mémoire (pour les exemples et les messages).
+async function encryptBytes(bytes, method, secret, passes, onKdf, onData) {
+  const enc = await makeEncryptor(method, secret, passes, onKdf || tick);
+  const parts = [enc.header];
+  await encryptBody(enc, bytes.length, async (o, n) => bytes.subarray(o, o + n), (d) => parts.push(d), onData || tick);
+  return concat(parts);
+}
+
+let busy = false;
+async function run() {
+  if (busy) return;
+  busy = true;
+  const isText = st.kind === "text";
+  const enc = isEnc();
+  const method = st.method;
+  const secret = method === "pw" ? st.pw : st.key;
+  st.err = ""; st.prog = 0; st.step = 3;
+  render();
+  $("workingLabel").textContent = enc ? "Chiffrement en cours…" : "Déchiffrement en cours…";
+  $("inputName").textContent = isText ? "Message de " + st.text.trim().length.toLocaleString("fr-FR") + " caractères" : st.file.name;
+  setProgress(0, "Préparation…");
+  await frame();
+
+  try {
+    await sodiumReady;
+    // source
+    let size, read, start = 0, info = null;
+    if (isText) {
+      let bytes;
+      if (enc) bytes = te.encode(st.text);
+      else {
+        bytes = b64uDecode(st.text.replace(/\s+/g, "").slice(4));
+        if (!bytes) throw new UserError("Message chiffré invalide (caractères inattendus).");
+      }
+      size = bytes.length;
+      read = async (o, n) => bytes.subarray(o, o + n);
+    } else {
+      const f = st.file;
+      size = f.size;
+      read = async (o, n) => new Uint8Array(await f.slice(o, o + n).arrayBuffer());
+    }
+    if (!enc) {
+      info = parseHeader(await read(0, Math.min(size, maxHeaderLen)));
+      if (!info) throw new UserError("En-tête illisible : ce contenu n'a pas été créé par AllEncrypt ou il est endommagé.");
+      start = info.len;
+    }
+
+    const passes = enc ? st.passes : info.passes;
+    const usesArgon = method === "pw";
+    // pondération : Argon2id ≈ 0,35 s par passe ; données ≈ 250 Mo/s par couche
+    const kdfW = usesArgon ? passes * 0.35 : 0.02;
+    const dataW = Math.max(0.05, (size * passes) / 250e6);
+    const totalW = kdfW + dataW;
+    const dataTotal = Math.max(1, size - start);
+    let lastUi = 0;
+
+    const onKdf = async (i, n) => {
+      setProgress((kdfW * i / n) / totalW, usesArgon ? "Clé de la passe " + i + " sur " + n : "Échange de clés · couche " + i + " sur " + n);
+      await frame();
+    };
+    const onData = async (done) => {
+      const now = performance.now();
+      if (now - lastUi > 60 || done >= dataTotal) {
+        lastUi = now;
+        setProgress((kdfW + dataW * Math.min(1, done / dataTotal)) / totalW,
+          passes === 1 ? "Passe 1 sur 1" : "Couches 1 à " + passes + " · " + fmtSize(Math.min(done, dataTotal)) + " / " + fmtSize(dataTotal));
+        await frame();
+      }
+    };
+
+    const sink = makeSink();
+    if (enc) {
+      const e = await makeEncryptor(method, secret, passes, onKdf);
+      sink.emit(e.header);
+      await encryptBody(e, size, read, (d) => sink.emit(d), onData);
+    } else {
+      const d = await makeDecryptor(info, method, secret, onKdf);
+      d.mode = info.mode;
+      await decryptBody(d, start, size, read, (x) => sink.emit(x), onData);
+    }
+    setProgress(1, passes === 1 ? "Passe 1 sur 1" : passes + " passes sur " + passes);
+
+    st.enc = enc; st.usedPasses = passes; st.usedMethod = method;
+    if (isText) {
+      const blob = sink.blob();
+      const out = new Uint8Array(await blob.arrayBuffer());
+      if (enc) st.outText = "AE1:" + b64uEncode(out);
+      else {
+        try { st.outText = new TextDecoder("utf-8", { fatal: true }).decode(out); }
+        catch (e) { throw new UserError("Le message déchiffré n'est pas du texte lisible."); }
+      }
+    } else {
+      st.outName = enc ? st.file.name + ".enc" : (st.file.name.replace(/\.enc$/i, "") || "fichier");
+      st.out = sink.blob();
+      if (st.outUrl) URL.revokeObjectURL(st.outUrl);
+      st.outUrl = URL.createObjectURL(st.out);
+    }
+    await new Promise((r) => setTimeout(r, 380));
+    st.step = 4;
+  } catch (e) {
+    if (!(e instanceof UserError)) console.error(e);
+    st.step = 2;
+    st.err = e instanceof UserError ? e.message : "Erreur inattendue : " + (e && e.message ? e.message : e);
+  } finally {
+    busy = false;
+    render();
+  }
+}
+
+function setProgress(f, label) {
+  const p = Math.max(0, Math.min(1, f));
+  $("ring").setAttribute("stroke-dashoffset", (326.7 * (1 - p)).toFixed(1));
+  $("progLabel").textContent = Math.round(p * 100) + " %";
+  $("passLabel").textContent = label;
+}
+
+function restart() {
+  if (st.outUrl) URL.revokeObjectURL(st.outUrl);
+  Object.assign(st, {
+    step: 1, file: null, fileInfo: null, fileBad: false, text: "", textInfo: null,
+    pw: "", show: false, key: "", priv: "", passes: 1, prog: 0, err: "",
+    out: null, outName: "", outText: "", outUrl: null, demoPw: "", method: "pw",
+  });
+  $("fileInput").value = ""; $("msg").value = ""; $("pw").value = ""; $("key").value = ""; $("passes").value = "1";
+  render();
+}
+
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function copyText(t, msg) {
+  try { await navigator.clipboard.writeText(t); toast(msg || "Copié dans le presse-papiers"); }
+  catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+    toast(ok ? (msg || "Copié dans le presse-papiers") : "Copie impossible : sélectionne le texte à la main.");
+  }
+}
+
+/* ---------- branchements ---------- */
+$("howBtn").onclick = () => $("how").showModal();
+$("howClose").onclick = () => $("how").close();
+$("how").addEventListener("click", (e) => { if (e.target === $("how")) $("how").close(); });
+
+$("tabFile").onclick = () => { st.kind = "file"; render(); };
+$("tabText").onclick = () => { st.kind = "text"; render(); };
+
+const drop = $("drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("drag"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("drag"); pickFile(e.dataTransfer && e.dataTransfer.files[0]); });
+// Empêche le navigateur d'ouvrir un fichier lâché à côté de la zone.
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (st.step === 1 && st.kind === "file" && !st.file && e.dataTransfer && e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]);
+});
+$("fileInput").onchange = (e) => pickFile(e.target.files[0]);
+$("clearFile").onclick = () => { st.file = null; st.fileInfo = null; st.fileBad = false; st.demoPw = ""; $("fileInput").value = ""; render(); };
+
+$("demoEnc").onclick = () => {
+  const body = "Rapport annuel 2026 — document d'exemple créé par AllEncrypt.\n\n" + DEMO_PLAIN + "\n";
+  pickFile(new File([body], "rapport-annuel-2026.txt", { type: "text/plain" }));
+};
+$("demoDec").onclick = async () => {
+  await sodiumReady;
+  const btn = $("demoDec"); btn.disabled = true;
+  try {
+    const body = te.encode("Rapport annuel 2026 — document d'exemple déchiffré par AllEncrypt.\n\n" + DEMO_PLAIN + "\n");
+    const out = await encryptBytes(body, "pw", DEMO_PW, 1);
+    await pickFile(new File([out], "rapport-annuel-2026.txt.enc", { type: "application/octet-stream" }));
+    st.pw = DEMO_PW; $("pw").value = DEMO_PW; st.demoPw = DEMO_PW; st.show = true;
+    render();
+  } finally { btn.disabled = false; }
+};
+
+$("msg").addEventListener("input", (e) => setText(e.target.value));
+$("demoTextEnc").onclick = () => { $("msg").value = DEMO_PLAIN; setText(DEMO_PLAIN); };
+$("demoTextDec").onclick = async () => {
+  await sodiumReady;
+  const btn = $("demoTextDec"); btn.disabled = true;
+  try {
+    const out = "AE1:" + b64uEncode(await encryptBytes(te.encode(DEMO_PLAIN), "pw", DEMO_PW, 1));
+    $("msg").value = out; setText(out);
+    st.pw = DEMO_PW; $("pw").value = DEMO_PW; st.demoPw = DEMO_PW; st.show = true;
+    render();
+  } finally { btn.disabled = false; }
+};
+
+$("next").onclick = () => { st.step = 2; st.err = ""; render(); setTimeout(() => (st.method === "pw" ? $("pw") : $("key")).focus(), 50); };
+$("back").onclick = () => { st.step = 1; st.err = ""; render(); };
+$("chipPw").onclick = () => { st.method = "pw"; st.err = ""; render(); };
+$("chipKey").onclick = () => { st.method = "key"; st.err = ""; render(); };
+$("pw").addEventListener("input", (e) => { st.pw = e.target.value; st.err = ""; render(); });
+$("pw").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("start").disabled) run(); });
+$("toggleShow").onclick = () => { st.show = !st.show; render(); };
+$("genPw").onclick = async () => {
+  await sodiumReady;
+  st.pw = randomString(24, "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_!@#%&*+=");
+  $("pw").value = st.pw; st.show = true; st.err = ""; render();
+};
+$("key").addEventListener("input", (e) => { st.key = e.target.value; st.err = ""; render(); });
+$("genKey").onclick = async () => {
+  await sodiumReady;
+  const kp = sodium.crypto_box_keypair();
+  st.key = fmtPub(kp.publicKey); st.priv = fmtPriv(kp.privateKey);
+  sodium.memzero(kp.privateKey);
+  $("key").value = st.key; st.err = ""; render();
+};
+$("copyPriv").onclick = () => copyText(st.priv, "Clé privée copiée");
+$("savePriv").onclick = () => downloadBlob(new Blob([
+  "AllEncrypt — paire de clés X25519\n\n" +
+  "Clé publique (à partager) :\n" + st.key.trim() + "\n\n" +
+  "Clé privée (à garder secrète, elle seule permet de déchiffrer) :\n" + st.priv + "\n"
+], { type: "text/plain" }), "allencrypt-cles.txt");
+$("passes").addEventListener("input", (e) => { st.passes = Math.max(1, Math.min(64, parseInt(e.target.value, 10) || 1)); render(); });
+$("start").onclick = run;
+
+$("reset").onclick = restart;
+$("download").onclick = () => { if (st.out) { downloadBlob(st.out, st.outName); toast("Téléchargement lancé"); } };
+$("copy").onclick = () => copyText(st.outText);
+
+window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+sodiumReady.catch(() => toast("Impossible de charger le moteur de chiffrement (vendor/libsodium-sumo.js)."));
+render();
+</script>
+</body>
+</html>
