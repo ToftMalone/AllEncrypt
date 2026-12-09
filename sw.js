@@ -1,7 +1,7 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v6";
+const VERSION = "allencrypt-v7";
 const SHARE_CACHE = "allencrypt-share";
 const FONT_CACHE = "allencrypt-fonts";
 const SHELL = [

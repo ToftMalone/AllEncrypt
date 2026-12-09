@@ -21,8 +21,8 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
   - Chaque passkey reçoit un nom unique, basé sur le nom du fichier (modifiable) : `rapport.pdf · AE-7K3QX9`,
     pour que le gestionnaire n'écrase jamais une passkey existante.
 - **Langues** : l'interface suit la langue du système (français, anglais, espagnol, allemand, italien, portugais,
-  néerlandais, polonais, turc, russe, ukrainien, japonais, chinois, coréen) ; un sélecteur en bas de page permet
-  d'en changer. Les traductions sont dans `i18n.js`.
+  néerlandais, polonais, turc, russe, ukrainien, japonais, chinois, coréen), détectée automatiquement ;
+  à défaut, l'anglais. Les traductions sont dans `i18n.js`.
 - **Application installable (PWA)** : fonctionne hors ligne, bouton « Installer », et apparaît dans le menu
   « Partager » d'Android pour chiffrer/déchiffrer un fichier ou un texte reçu.
 - Thème clair/sombre automatique, animations fluides (respecte « réduire les animations »).
