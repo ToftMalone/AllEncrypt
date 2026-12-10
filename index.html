@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-graphite.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/logo-graphite-apple-touch.png">
-<link href="fonts/fonts.css?v=13" rel="stylesheet">
+<link href="fonts/fonts.css?v=14" rel="stylesheet">
 <style>
 :root{
   /* Palette graphite, sobre ; vert réservé aux succès */
@@ -163,7 +163,7 @@ dialog code{font-family:var(--mono);font-size:12px}
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>
     </div>
     <span style="font-size:22px;font-weight:500;letter-spacing:-.2px">AllEncrypt</span>
-    <span id="ver" title="Version 1.0" style="font:500 12px/1 var(--mono);color:var(--onv);border:1px solid var(--olv);border-radius:8px;padding:5px 7px;letter-spacing:.2px;user-select:none">v1.0</span>
+    <span id="ver" title="Version 1.1" style="font:500 12px/1 var(--mono);color:var(--onv);border:1px solid var(--olv);border-radius:8px;padding:5px 7px;letter-spacing:.2px;user-select:none">v1.1</span>
   </div>
   <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
     <button id="installBtn" class="btn tonal" hidden style="padding:0 16px 0 12px">
@@ -514,10 +514,10 @@ dialog code{font-family:var(--mono);font-size:12px}
   </div>
 </dialog>
 
-<script src="vendor/libsodium-sumo.js?v=13"></script>
-<script src="vendor/libsodium-wrappers-sumo.js?v=13"></script>
-<script src="core.js?v=13"></script>
-<script src="i18n.js?v=13"></script>
+<script src="vendor/libsodium-sumo.js?v=14"></script>
+<script src="vendor/libsodium-wrappers-sumo.js?v=14"></script>
+<script src="core.js?v=14"></script>
+<script src="i18n.js?v=14"></script>
 <script>
 "use strict";
 /* Anti-clickjacking : GitHub Pages ne permet pas d'envoyer frame-ancestors / X-Frame-Options.
@@ -812,7 +812,7 @@ const credLabel = (id) => "ID " + b64uEncode(id).slice(0, 12) + "…";
 const WORKERS = typeof Worker === "function" && location.protocol !== "file:";
 const CORES = Math.max(2, Math.min(16, navigator.hardwareConcurrency || 2));
 const PIPE_MIN = 1 << 20; // en dessous, la chaîne coûte plus qu'elle ne rapporte
-const ASSET_V = "?v=13"; // même suffixe que les balises <script> et que sw.js
+const ASSET_V = "?v=14"; // même suffixe que les balises <script> et que sw.js
 const pool = { list: [], broken: !WORKERS, holds: 0, idle: null, sid: 0, cap: 8 };
 function spawnWorker() {
   const w = new Worker("worker.js" + ASSET_V);
