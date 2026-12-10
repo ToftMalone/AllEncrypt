@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-graphite.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/logo-graphite-apple-touch.png">
-<link href="fonts/fonts.css?v=12" rel="stylesheet">
+<link href="fonts/fonts.css?v=13" rel="stylesheet">
 <style>
 :root{
   /* Palette graphite, sobre ; vert réservé aux succès */
@@ -170,10 +170,6 @@ dialog code{font-family:var(--mono);font-size:12px}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>
       Installer
     </button>
-    <a id="upBtn" href="#upgrade" class="btn ghost hbtn" title="Mise à niveau des fichiers" style="text-decoration:none">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></svg>
-      <span class="hl">Mise à niveau des fichiers</span>
-    </a>
     <button id="howBtn" class="btn ghost hbtn" title="Comment ça marche">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7M12 17.3h.01"/></svg>
       <span class="hl">Comment ça marche</span>
@@ -213,16 +209,6 @@ dialog code{font-family:var(--mono);font-size:12px}
 
       <!-- ÉTAPE 1 : entrée -->
       <div id="s1" style="display:flex;flex-direction:column;gap:16px">
-        <div id="upIntro" hidden style="display:flex;flex-direction:column;gap:12px">
-          <p class="note" style="display:flex;gap:12px;align-items:flex-start;margin:0">
-            <span aria-hidden="true" style="font-size:20px;line-height:20px">🔄</span>
-            <span data-i18n-html>Importe tes fichiers <code>.enc</code> chiffrés avec l'ancienne version (v1). Ils sont déchiffrés puis rechiffrés en v2 (clés en chaîne et cascade XChaCha20 + AES-256-GCM), avec <b>le même mot de passe ou la même passkey</b> et le même nombre de passes. Rien ne quitte ton appareil.</span>
-          </p>
-          <a id="upLeave" href="#" class="btn ghost text-btn" style="align-self:flex-start;text-decoration:none;padding:0 16px 0 12px">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-            Retour au chiffrement
-          </a>
-        </div>
         <div id="tabs" class="tabs" role="tablist" aria-label="Que veux-tu protéger ?">
           <span id="tabInd" class="ind" aria-hidden="true"></span>
           <button id="tabFile" class="btn ghost tab" role="tab" aria-selected="true">
@@ -528,10 +514,10 @@ dialog code{font-family:var(--mono);font-size:12px}
   </div>
 </dialog>
 
-<script src="vendor/libsodium-sumo.js?v=12"></script>
-<script src="vendor/libsodium-wrappers-sumo.js?v=12"></script>
-<script src="core.js?v=12"></script>
-<script src="i18n.js?v=12"></script>
+<script src="vendor/libsodium-sumo.js?v=13"></script>
+<script src="vendor/libsodium-wrappers-sumo.js?v=13"></script>
+<script src="core.js?v=13"></script>
+<script src="i18n.js?v=13"></script>
 <script>
 "use strict";
 /* Anti-clickjacking : GitHub Pages ne permet pas d'envoyer frame-ancestors / X-Frame-Options.
@@ -826,7 +812,7 @@ const credLabel = (id) => "ID " + b64uEncode(id).slice(0, 12) + "…";
 const WORKERS = typeof Worker === "function" && location.protocol !== "file:";
 const CORES = Math.max(2, Math.min(16, navigator.hardwareConcurrency || 2));
 const PIPE_MIN = 1 << 20; // en dessous, la chaîne coûte plus qu'elle ne rapporte
-const ASSET_V = "?v=12"; // même suffixe que les balises <script> et que sw.js
+const ASSET_V = "?v=13"; // même suffixe que les balises <script> et que sw.js
 const pool = { list: [], broken: !WORKERS, holds: 0, idle: null, sid: 0, cap: 8 };
 function spawnWorker() {
   const w = new Worker("worker.js" + ASSET_V);
@@ -1151,47 +1137,6 @@ async function decryptBody(dec, start, size, read, emit, onData) {
   await fl.finish();
 }
 
-/* Mise à niveau en flux : decryptBody alimente une file, encryptBody y lit au fur et à mesure.
-   La taille du clair se déduit du chiffré (chaque bloc porte le même surcoût). */
-async function pipeUpgrade(dec, enc, j, emit, onData) {
-  const over = dec.over, bodyLen = j.size - j.start;
-  const blocks = Math.ceil(bodyLen / (dec.chunk + over));
-  const plainSize = bodyLen - blocks * over;
-  if (blocks < 1 || plainSize < 0) throw new UserError(T("Contenu tronqué ou endommagé."));
-  const MAX_Q = 16 * 1024 * 1024;
-  let q = [], qBytes = 0, decDone = false, decErr = null, stop = false, wake = null, space = null;
-  const ping = () => { if (wake) { const w = wake; wake = null; w(); } };
-  const free = () => { if (space) { const f = space; space = null; f(); } };
-  const decP = decryptBody(dec, j.start, j.size, j.read, (x) => { q.push(x); qBytes += x.length; ping(); }, async (n) => {
-    await onData(n);
-    while (qBytes > MAX_Q && !stop) await new Promise((r) => (space = r));
-    if (stop) throw new Error("stop");
-  }).then(() => { decDone = true; ping(); }, (e) => { decErr = e; decDone = true; ping(); });
-  const pread = async (o, n) => {
-    while (qBytes < n && !decDone) await new Promise((r) => (wake = r));
-    if (decErr) throw decErr;
-    if (qBytes < n) throw new UserError(T("Contenu tronqué ou endommagé."));
-    const out = new Uint8Array(n);
-    let p = 0;
-    while (p < n) {
-      const h = q[0], take = Math.min(h.length, n - p);
-      out.set(h.subarray(0, take), p); p += take;
-      if (take === h.length) { q.shift(); h.fill(0); } else q[0] = h.subarray(take);
-    }
-    qBytes -= n; free();
-    return out;
-  };
-  try {
-    await encryptBody(enc, plainSize, pread, emit, async () => {});
-    await decP;
-    if (decErr) throw decErr;
-  } finally {
-    stop = true; free(); ping();
-    for (const h of q) h.fill(0);
-    q = [];
-  }
-}
-
 /* Collecteur de sortie : regroupe les morceaux en Blobs pour limiter la mémoire JS. */
 function makeSink() {
   let parts = [], partBytes = 0;
@@ -1311,7 +1256,6 @@ const st = {
   enc: true, usedPasses: 1, usedMethod: "pw",
   pkSel: null, pkPending: null, pkBusy: false,
   pkSecrets: new Map(), // secrets de passkey déjà obtenus pour déchiffrer (par groupe), gardés si une validation échoue en route
-  upgrade: false, fileNew: false, // upgrade : page « Mise à niveau des fichiers » (v1 → v2)
   kfOn: false, kf: null, kfBusy: false, usedKf: "", // fichier-clé : { name, size, key (32 o), gen (Blob si généré ici) }
 };
 // Le contenu à déchiffrer demande-t-il un fichier-clé ? (fichiers : au moins un)
@@ -1360,7 +1304,6 @@ function sniffText(t) {
   return s ? headOf(s) : null;
 }
 function isEnc() {
-  if (st.upgrade) return false;
   return st.kind === "text" ? !st.textInfo && !st.textBad : !(st.files.length && st.files[0].enc);
 }
 function decInfo() { return st.kind === "text" ? st.textInfo : st.fileInfo; }
@@ -1724,16 +1667,10 @@ function render() {
   // En déchiffrement, la méthode est imposée par l'en-tête.
   if (!enc && info && st.method !== methodOf(info.mode)) st.method = methodOf(info.mode);
 
-  const up = st.upgrade;
-  vis($("upIntro"), up && st.step === 1);
-  vis($("tabs"), !up);
-  $("upBtn").setAttribute("aria-current", up ? "page" : "false");
-  $("upBtn").classList.toggle("tonal", up); $("upBtn").classList.toggle("ghost", !up);
-  setT($("subline"), up ? T("Tes anciens fichiers passent en version 2, sans changer de secret.") : T("Directement dans ton navigateur. Rien ne quitte ton appareil."));
-  setT($("dropTitle"), up ? T("Glisse tes anciens fichiers .enc ici") : T("Glisse un ou plusieurs fichiers ici"));
-  setT($("dropHint"), up ? T("Fichiers chiffrés avec la version 1 d'AllEncrypt. Plusieurs fichiers : résultat dans un .zip.") : T("Un fichier .enc sera déchiffré, tout autre fichier sera chiffré. Plusieurs fichiers : une seule clé pour tous, résultat dans un .zip."));
-  if (up) setT($("headline"), T("Mets à niveau tes fichiers."));
-  else setT($("headline"), !inp
+  setT($("subline"), T("Directement dans ton navigateur. Rien ne quitte ton appareil."));
+  setT($("dropTitle"), T("Glisse un ou plusieurs fichiers ici"));
+  setT($("dropHint"), T("Un fichier .enc sera déchiffré, tout autre fichier sera chiffré. Plusieurs fichiers : une seule clé pour tous, résultat dans un .zip."));
+  setT($("headline"), !inp
     ? (isText ? T("Chiffre ou lis un message.") : T("Chiffre ou déchiffre tes fichiers."))
     : isText ? (enc ? T("Chiffre ton message.") : T("Déchiffre ton message."))
              : isMulti() ? (enc ? T("Chiffre tes fichiers.") : T("Déchiffre tes fichiers."))
@@ -1772,8 +1709,6 @@ function render() {
     const mb = $("modeBadge");
     mb.className = "badge" + (st.fileBad ? " bad" : !enc ? " strong" : "");
     setT(mb, st.fileOld ? T("Clé publique : mode retiré")
-      : st.fileNew ? T("Pas un fichier v1")
-      : st.upgrade && !st.fileBad ? (multi ? T("Seront mis à niveau") : T("Sera mis à niveau"))
       : st.fileMixed ? T("Mélange .enc et autres")
       : st.fileDiff ? T("Mot de passe et passkey mélangés")
       : st.fileBad ? (multi ? T("Fichier .enc illisible dans la liste") : T("Fichier .enc illisible"))
@@ -1861,7 +1796,7 @@ function render() {
 
   // fichier-clé
   const kfNeed = needKf(), kfUse = useKf();
-  vis($("kfPane"), (enc && !up) || kfNeed);
+  vis($("kfPane"), enc || kfNeed);
   $("kfChip").setAttribute("aria-pressed", String(kfUse));
   $("kfChip").disabled = !enc || st.kfBusy;
   setT($("kfChipLabel"), enc ? T("Ajouter un fichier-clé") : T("Fichier-clé requis"));
@@ -1886,9 +1821,7 @@ function render() {
   $("passesPane").hidden = !enc; $("decNote").hidden = enc;
   const passSet = new Set(isMulti() ? st.files.map((it) => it.info && it.info.passes).filter(Boolean) : []);
   if (!enc && info) $("decNote").textContent = passSet.size > 1
-    ? (up ? T("Mise à niveau v1 → v2 : même secret et même nombre de passes pour chaque fichier, avec clés en chaîne et cascade d'algorithmes.")
-          : T("Le nombre de passes de chaque fichier est lu dans son en-tête : rien à régler."))
-    : up ? T("Mise à niveau v1 → v2 : même secret, mêmes passes (×{n}), avec clés en chaîne et cascade d'algorithmes.", { n: info.passes })
+    ? T("Le nombre de passes de chaque fichier est lu dans son en-tête : rien à régler.")
     : T("Le nombre de passes (×{n}) est lu dans l'en-tête : rien à régler.", { n: info.passes });
   $("passesVal").textContent = tierOf(st.passes)[1] + " ×" + st.passes;
   if (st.passes !== lastPasses) { bump($("passesVal")); lastPasses = st.passes; }
@@ -1918,19 +1851,17 @@ function render() {
   $("pwTf").classList.toggle("bad", !!st.err && st.method === "pw");
   $("start").disabled = st.pkBusy || st.kfBusy || (kfUse && !st.kf) || (isPk ? (enc ? !st.pkSel : !pkOk)
     : st.pw.length === 0);
-  setT($("actionLabel"), up ? T("Mettre à niveau") : enc ? T("Chiffrer") : isPk ? T("Déverrouiller") : T("Déchiffrer"));
+  setT($("actionLabel"), enc ? T("Chiffrer") : isPk ? T("Déverrouiller") : T("Déchiffrer"));
 
   // étape 4 (rempli avant son apparition)
   if (st.step === 4) {
     $("doneTitle").textContent = isText ? (st.enc ? T("Message chiffré") : T("Message déchiffré"))
-      : st.outUp ? (st.outCount > 1 ? T("Fichiers mis à niveau") : T("Fichier mis à niveau"))
       : st.outCount > 1 ? (st.enc ? T("Fichiers chiffrés") : T("Fichiers déchiffrés"))
       : (st.enc ? T("Fichier chiffré") : T("Fichier déchiffré"));
     $("outName").hidden = isText; $("outName").textContent = st.outName;
     $("doneSub").textContent = st.enc
       ? (st.usedPasses === 1 ? T("1 passe de chiffrement") : T("{n} passes de chiffrement", { n: st.usedPasses }))
       : (st.usedPasses === 1 ? T("1 couche retirée") : T("{n} couches retirées", { n: st.usedPasses }));
-    if (st.outUp) $("doneSub").textContent = st.usedPassesMixed ? T("Version 2 · même nombre de passes qu'avant") : st.usedPasses === 1 ? T("Version 2 · 1 passe") : T("Version 2 · {n} passes", { n: st.usedPasses });
     if (!isText && st.outCount > 1) $("doneSub").textContent = T("{n} fichiers dans une archive .zip", { n: st.outCount }) + " · " + $("doneSub").textContent;
     $("outText").hidden = !isText;
     $("outText").textContent = st.outText;
@@ -1944,8 +1875,8 @@ function render() {
           : (isText ? T("Seul le détenteur de la clé privée pourra lire ce message.") : T("Seul le détenteur de la clé privée pourra ouvrir ce fichier.")))
       : "";
     const tipKf = st.enc && st.usedKf ? T("Pour déchiffrer, il faudra aussi le fichier-clé « {name} », intact. Garde-le en lieu sûr, avec une copie : sans lui, le contenu est irrécupérable.", { name: st.usedKf }) : "";
-    const tip2 = tipKf ? tipKf : st.outUp ? T("Rien ne change pour déchiffrer : même mot de passe ou même passkey. Une fois la nouvelle version vérifiée, tu peux supprimer l'ancienne.")
-      : st.outV1 ? T("Ce fichier utilise l'ancien format (v1) : ses passes n'ajoutent rien contre la force brute. Passe-le dans « Mise à niveau des fichiers » pour profiter des clés en chaîne et de la cascade.")
+    const tip2 = tipKf ? tipKf
+      : st.outV1 ? T("Ce fichier utilise l'ancien format (v1) : ses passes n'ajoutent rien contre la force brute. Rechiffre-le pour profiter des clés en chaîne et de la cascade.")
       : tip;
     $("tip").hidden = !tip2; $("tip").textContent = tip2;
     $("download").hidden = isText; $("copy").hidden = !isText;
@@ -2004,12 +1935,10 @@ function setFiles(items, notify) {
   st.fileMixed = encs.length > 0 && encs.length < items.length;
   st.fileDiff = !!ref && infos.some((x) => methodOf(x.mode) !== methodOf(ref.mode));
   clearPkSecrets();
-  st.fileNew = st.upgrade && items.length > 0 && (encs.length < items.length || infos.some((x) => x.version !== 1));
-  st.fileBad = items.some((it) => it.bad) || st.fileMixed || st.fileDiff || st.fileNew;
+  st.fileBad = items.some((it) => it.bad) || st.fileMixed || st.fileDiff;
   if (ref) st.method = methodOf(ref.mode);
   if (notify) {
     if (st.fileOld) toast(T(PUBKEY_GONE));
-    else if (st.fileNew) toast(T("Seuls les fichiers .enc de l'ancienne version (v1) peuvent être mis à niveau."));
     else if (st.fileMixed) toast(T("Choisis uniquement des fichiers à chiffrer, ou uniquement des fichiers .enc à déchiffrer."));
     else if (st.fileDiff) toast(T("Certains fichiers sont protégés par un mot de passe, d'autres par une passkey : déchiffre-les séparément."));
     else if (st.fileBad) toast(T("Ce fichier .enc n'a pas été créé par AllEncrypt (ou il est endommagé)."));
@@ -2020,8 +1949,8 @@ function renderFileList(multi) {
   const ul = $("fileList");
   ul.hidden = !multi;
   if (!multi) { ul.textContent = ""; delete ul.dataset.key; return; }
-  const badOf = (it) => it.bad || (st.upgrade && (!it.info || it.info.version !== 1));
-  const key = st.upgrade + "\u0002" + st.files.map((it) => it.file.name + "\u0000" + it.file.size + "\u0000" + badOf(it)).join("\u0001");
+  const badOf = (it) => it.bad;
+  const key = st.files.map((it) => it.file.name + "\u0000" + it.file.size + "\u0000" + badOf(it)).join("\u0001");
   if (ul.dataset.key === key) return;
   ul.dataset.key = key; ul.textContent = "";
   st.files.forEach((it, i) => {
@@ -2092,8 +2021,7 @@ async function run() {
     return;
   }
   st.err = ""; st.prog = 0; st.step = 3;
-  const up = st.upgrade && !isText;
-  $("workingLabel").textContent = up ? T("Mise à niveau en cours…") : enc ? T("Chiffrement en cours…") : T("Déchiffrement en cours…");
+  $("workingLabel").textContent = enc ? T("Chiffrement en cours…") : T("Déchiffrement en cours…");
   $("inputName").textContent = isText ? T("Message de {n} caractères", { n: nf(st.text.trim().length) })
     : isMulti() ? T("{n} fichiers · {size}", { n: st.files.length, size: fmtSize(st.files.reduce((n, it) => n + it.file.size, 0)) }) : st.file.name;
   setProgress(0, T("Préparation…"));
@@ -2132,9 +2060,7 @@ async function run() {
     }
 
     const passes = enc ? st.passes : Math.max(...jobs.map((j) => j.info.passes));
-    const upKey = (j) => j.info.passes + ":" + (j.info.prfSalt ? b64uEncode(j.info.prfSalt) : "");
-    const derivs = enc ? 1 : new Set(jobs.map((j) => b64uEncode(j.info.bytes.subarray(0, j.info.len - j.info.passes * SSH)))).size
-      + (up ? new Set(jobs.map(upKey)).size : 0);
+    const derivs = enc ? 1 : new Set(jobs.map((j) => b64uEncode(j.info.bytes.subarray(0, j.info.len - j.info.passes * SSH)))).size;
     const usesArgon = method === "pw";
     const kdfW = usesArgon ? passes * 0.35 * derivs : 0.02;
     const dataTotal = Math.max(1, jobs.reduce((n, j) => n + j.size - j.start, 0));
@@ -2161,7 +2087,7 @@ async function run() {
 
     const zip = multi ? makeZip() : null;
     let ks = null, out = null;
-    const cache = new Map(), upSets = new Map();
+    const cache = new Map();
     poolHold();
     try {
       if (enc) ks = await makeKeySet(method, secret, passes, onKdf, kfKey);
@@ -2176,22 +2102,6 @@ async function run() {
             engines.push(e.eng);
             emit(e.header);
             await encryptBody(e, j.size, j.read, emit, onData);
-          } else if (up) {
-            // v1 → v2 : déchiffre vers un Blob local, puis rechiffre avec le même secret et le même nombre de passes.
-            const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache);
-            const d = await makeDecryptor(j.info, keys, j.size - j.start);
-            engines.push(d.eng);
-            let ksu = upSets.get(upKey(j));
-            if (!ksu) {
-              const sec = method === "pw" ? secret : { kind: j.info.mode === MODE_UH ? "uh" : "prf", key: secretOf(j.info).key, prfSalt: j.info.prfSalt, credId: j.info.credId };
-              ksu = await makeKeySet(method, sec, j.info.passes, onKdf);
-              upSets.set(upKey(j), ksu);
-            }
-            const e = await makeEncryptor(ksu, Math.max(0, j.size - j.start - Math.ceil((j.size - j.start) / (d.chunk + d.over)) * d.over));
-            engines.push(e.eng);
-            emit(e.header);
-            // Déchiffrement et rechiffrement en flux : le clair ne passe que par une petite file en mémoire.
-            await pipeUpgrade(d, e, j, emit, onData);
           } else {
             const keys = await decryptKeys(j.info, method, secretOf(j.info), onKdf, cache, kfKey);
             const d = await makeDecryptor(j.info, keys, j.size - j.start);
@@ -2205,28 +2115,26 @@ async function run() {
           for (const g of engines) g.close();
         }
         dataBase += j.size - j.start;
-        const outName = enc ? j.name : up ? j.name.replace(ENC_RE, "") : (j.name.replace(ENC_RE, "") || T("fichier"));
+        const outName = enc ? j.name : (j.name.replace(ENC_RE, "") || T("fichier"));
         // (un fichier chiffré renommé sans .enc garde son nom une fois déchiffré)
-        const sfx = enc || up ? ".enc" : "";
+        const sfx = enc ? ".enc" : "";
         if (multi) zip.add(outName, sink.blob(), crc, sfx);
         else out = { blob: sink.blob(), name: safeName(outName + sfx) };
       }
     } finally {
       poolRelease();
       wipeKeys(ks);
-      for (const k of upSets.values()) wipeKeys(k);
       for (const k of cache.values()) wipeKeys({ keys: k });
     }
     setProgress(1, passes === 1 ? T("Passe 1 sur 1") : T("{n} passes sur {n}", { n: passes }));
 
     if (method === "passkey" && !enc) clearPkSecrets();
-    st.outV1 = !enc && !up && !isText && jobs.some((j) => j.info.version === 1 && j.info.mode === MODE_PW && j.info.passes > 1);
-    st.usedKf = enc && !up ? kfName : "";
+    st.outV1 = !enc && !isText && jobs.some((j) => j.info.version === 1 && j.info.mode === MODE_PW && j.info.passes > 1);
+    st.usedKf = enc ? kfName : "";
     st.usedKfGen = st.usedKf && kfGen ? kfGen : null; // fichier généré : retéléchargeable jusqu'au bout
     // Plus besoin des secrets : mot de passe et fichier-clé sont effacés (« Recommencer » repart de zéro).
     st.pw = ""; $("pw").value = ""; st.show = false; clearKf(); st.kfOn = false;
-    st.enc = enc; st.usedPasses = passes; st.usedMethod = method; st.outCount = jobs.length; st.outUp = up;
-    st.usedPassesMixed = !enc && new Set(jobs.map((j) => j.info.passes)).size > 1;
+    st.enc = enc; st.usedPasses = passes; st.usedMethod = method; st.outCount = jobs.length;
     if (method === "passkey") { if (enc) clearPasskey(); else if (secret && secret.key) secret.key.fill(0); }
     if (isText) {
       const bytes = new Uint8Array(await out.blob.arrayBuffer());
@@ -2236,7 +2144,7 @@ async function run() {
         catch (e) { throw new UserError(T("Le message déchiffré n'est pas du texte lisible.")); }
       }
     } else if (multi) {
-      st.outName = (up ? T("fichiers-v2") : enc ? T("fichiers-chiffres") : T("fichiers-dechiffres")) + ".zip";
+      st.outName = (enc ? T("fichiers-chiffres") : T("fichiers-dechiffres")) + ".zip";
       st.out = zip.blob();
     } else {
       st.outName = out.name;
@@ -2282,7 +2190,7 @@ function restart() {
   clearPasskey(); clearKf();
   kfSeq++; pkSeq++; pickGen++; // lectures et demandes de passkey en cours : leur résultat sera ignoré
   Object.assign(st, {
-    step: 1, file: null, files: [], fileInfo: null, fileBad: false, fileMixed: false, fileDiff: false, fileNew: false, outCount: 1, outUp: false, text: "", textInfo: null,
+    step: 1, file: null, files: [], fileInfo: null, fileBad: false, fileMixed: false, fileDiff: false, outCount: 1, text: "", textInfo: null,
     pw: "", show: false, passes: 1, prog: 0, err: "", textBad: false, fileOld: false, textOld: false,
     out: null, outName: "", outText: "", method: "pw", outV1: false, kfOn: false, kfBusy: false, usedKf: "", usedKfGen: null,
   });
@@ -2342,18 +2250,8 @@ window.addEventListener("drop", (e) => {
   if (st.step === 1 && st.kind === "file" && e.dataTransfer && e.dataTransfer.files.length) pickFiles(e.dataTransfer.files, !!st.file);
 });
 $("fileInput").onchange = (e) => pickFiles(e.target.files);
-/* Page « Mise à niveau des fichiers » : #upgrade dans l'adresse. */
-function syncRoute() {
-  const up = location.hash === "#upgrade";
-  if (up === st.upgrade) return;
-  if (busy) { history.replaceState(null, "", st.upgrade ? "#upgrade" : location.pathname + location.search); return; }
-  st.upgrade = up;
-  if (up) st.kind = "file";
-  restart();
-  focusLater(up ? $("fileInput") : $("upBtn"));
-}
-window.addEventListener("hashchange", syncRoute);
-$("upLeave").onclick = (e) => { e.preventDefault(); history.replaceState(null, "", location.pathname + location.search); syncRoute(); };
+// L'ancienne page « Mise à niveau des fichiers » (#upgrade) n'existe plus : retour à l'accueil.
+if (location.hash === "#upgrade") history.replaceState(null, "", location.pathname + location.search);
 $("fileInputAdd").onchange = (e) => { pickFiles(e.target.files, true); e.target.value = ""; };
 $("clearFile").onclick = () => { $("fileInput").value = ""; setFiles([]); focusLater($("fileInput")); };
 
@@ -2578,7 +2476,6 @@ async function receiveShare() {
 }
 receiveShare();
 render();
-syncRoute();
 requestAnimationFrame(() => placeIndicator(false));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeIndicator(false));
 </script>

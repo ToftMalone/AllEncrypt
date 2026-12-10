@@ -16,8 +16,7 @@ Chiffrement de fichiers et de messages **100 % dans le navigateur** — rien n'e
   fichier gardé secret (au moins 32 octets, jamais publié en ligne), ou génère un fichier `.aekey` (256 bits aléatoires).
   Il faudra les deux pour déchiffrer : un mot de passe volé ou deviné ne suffit plus. Sans le fichier‑clé intact,
   le contenu est irrécupérable : garde‑le en lieu sûr, avec une copie.
-- **Mise à niveau des fichiers** (`#upgrade`) : transforme des fichiers v1 en v2, avec le même secret et le même
-  nombre de passes. Les fichiers v1 restent de toute façon déchiffrables.
+- **Anciens fichiers v1** : toujours déchiffrables. Pour profiter du format v2, déchiffre‑les puis rechiffre‑les.
 - **Uniquement de la cryptographie symétrique 256 bits** (XChaCha20‑Poly1305, AES‑256‑GCM, Argon2id, BLAKE2b) : pas de
   courbe elliptique ni de RSA, donc non concerné par les attaques annoncées sur P‑256, et prêt pour le quantique.
   Le chiffrement par clé publique (modes 2 et 4) a été retiré : ces fichiers sont reconnus mais plus déchiffrés.
