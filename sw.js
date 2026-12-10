@@ -1,8 +1,8 @@
 /* AllEncrypt — service worker : fonctionnement hors ligne + réception des partages (Android).
    Aucun contenu utilisateur n'est envoyé sur le réseau : les partages restent dans le cache local. */
 "use strict";
-const VERSION = "allencrypt-v11";
-const V = "?v=11"; // même suffixe que dans index.html : une nouvelle page ne réutilise jamais d'anciens scripts
+const VERSION = "allencrypt-v12";
+const V = "?v=12"; // même suffixe que dans index.html : une nouvelle page ne réutilise jamais d'anciens scripts
 const SHARE_CACHE = "allencrypt-share";
 const SHELL = [
   "./",
@@ -51,7 +51,12 @@ async function handleShare(request) {
   try {
     const form = await request.formData();
     const files = form.getAll("file").filter((f) => f && typeof f === "object" && "size" in f && (f.size > 0 || f.name));
-    const text = [form.get("text"), form.get("url"), form.get("title")].find((v) => typeof v === "string" && v.trim()) || "";
+    // Texte partagé : texte et lien (beaucoup d'applications envoient les deux) ; le titre seulement s'il n'y a rien d'autre.
+    const field = (k) => { const v = form.get(k); return typeof v === "string" ? v.trim() : ""; };
+    const parts = [];
+    for (const v of [field("text"), field("url")]) if (v && !parts.some((x) => x.includes(v))) parts.push(v);
+    if (!parts.length && field("title")) parts.push(field("title"));
+    const text = parts.join("\n");
     await caches.delete(SHARE_CACHE);
     const c = await caches.open(SHARE_CACHE);
     if (files.length) {

@@ -17,7 +17,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-graphite.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/logo-graphite-apple-touch.png">
-<link href="fonts/fonts.css?v=11" rel="stylesheet">
+<link href="fonts/fonts.css?v=12" rel="stylesheet">
 <style>
 :root{
   /* Palette graphite, sobre ; vert réservé aux succès */
@@ -527,10 +527,10 @@ dialog code{font-family:var(--mono);font-size:12px}
   </div>
 </dialog>
 
-<script src="vendor/libsodium-sumo.js?v=11"></script>
-<script src="vendor/libsodium-wrappers-sumo.js?v=11"></script>
-<script src="core.js?v=11"></script>
-<script src="i18n.js?v=11"></script>
+<script src="vendor/libsodium-sumo.js?v=12"></script>
+<script src="vendor/libsodium-wrappers-sumo.js?v=12"></script>
+<script src="core.js?v=12"></script>
+<script src="i18n.js?v=12"></script>
 <script>
 "use strict";
 /* Anti-clickjacking : GitHub Pages ne permet pas d'envoyer frame-ancestors / X-Frame-Options.
@@ -825,7 +825,7 @@ const credLabel = (id) => "ID " + b64uEncode(id).slice(0, 12) + "…";
 const WORKERS = typeof Worker === "function" && location.protocol !== "file:";
 const CORES = Math.max(2, Math.min(16, navigator.hardwareConcurrency || 2));
 const PIPE_MIN = 1 << 20; // en dessous, la chaîne coûte plus qu'elle ne rapporte
-const ASSET_V = "?v=11"; // même suffixe que les balises <script> et que sw.js
+const ASSET_V = "?v=12"; // même suffixe que les balises <script> et que sw.js
 const pool = { list: [], broken: !WORKERS, holds: 0, idle: null, sid: 0, cap: 8 };
 function spawnWorker() {
   const w = new Worker("worker.js" + ASSET_V);
@@ -1256,8 +1256,9 @@ function makeZip() {
     name = safeName(name);
     let n = name + suffix, i = 2;
     const dot = name.lastIndexOf("."), base = dot > 0 ? name.slice(0, dot) : name, ext = dot > 0 ? name.slice(dot) : "";
-    while (used.has(n.toLowerCase())) n = base + " (" + i++ + ")" + ext + suffix;
-    used.add(n.toLowerCase());
+    const key = (x) => x.normalize("NFC").toLowerCase();
+    while (used.has(key(n))) n = base + " (" + i++ + ")" + ext + suffix;
+    used.add(key(n));
     return n;
   }
   return {
@@ -1319,6 +1320,7 @@ function needKf() {
 }
 const useKf = () => (isEnc() ? st.kfOn : needKf());
 function clearKf() { if (st.kf && st.kf.key) st.kf.key.fill(0); st.kf = null; }
+const sameFile = (f, k) => !!f && !!k && f.name === k.name && f.size === k.size && f.lastModified === k.lastModified;
 const HOST = location.hostname || T("ce site");
 const methodOf = (mode) => mode === MODE_PASSKEY || mode === MODE_UH ? "passkey" : "pw";
 const isOldMode = (info) => !!info && (info.mode === MODE_PK || info.mode === MODE_PQ);
@@ -1341,17 +1343,24 @@ function randomString(n, set) {
   return s;
 }
 const AE_TEXT = /^AE1:[A-Za-z0-9_-]{16,}$/;
+const AE_IN = /AE1:[A-Za-z0-9_-]{16,}/g;
+const headOf = (s) => { let L = Math.min(s.length - 4, Math.ceil(maxHeaderLen * 4 / 3) + 4); if (L % 4 === 1) L--; return parseHeader(b64uDecode(s.slice(4, 4 + L))); };
+// Message chiffré contenu dans le texte : tout le texte (retours à la ligne ignorés), sinon un seul bloc
+// « AE1:… » entouré d'autre chose (guillemets, « Voici : », citation d'e-mail…). Renvoie « AE1:… » ou null.
+function aeToken(t) {
+  const s = t.replace(/\s+/g, "");
+  if (AE_TEXT.test(s)) return s;
+  const m = t.match(AE_IN);
+  return m && m.length === 1 && headOf(m[0]) ? m[0] : null;
+}
 const looksEncText = (t) => AE_TEXT.test(t.replace(/\s+/g, ""));
 function sniffText(t) {
-  const s = t.replace(/\s+/g, "");
-  if (!AE_TEXT.test(s)) return null;
-  let L = Math.min(s.length - 4, Math.ceil(maxHeaderLen * 4 / 3) + 4);
-  if (L % 4 === 1) L--;
-  return parseHeader(b64uDecode(s.slice(4, 4 + L)));
+  const s = aeToken(t);
+  return s ? headOf(s) : null;
 }
 function isEnc() {
   if (st.upgrade) return false;
-  return st.kind === "text" ? !st.textInfo && !st.textBad : !(st.file && /\.enc$/i.test(st.file.name));
+  return st.kind === "text" ? !st.textInfo && !st.textBad : !(st.files.length && st.files[0].enc);
 }
 function decInfo() { return st.kind === "text" ? st.textInfo : st.fileInfo; }
 function hasInput() { return st.kind === "text" ? st.text.trim().length > 0 : !!st.file; }
@@ -1739,6 +1748,8 @@ function render() {
   const names = [isText ? T("Message") : T("Fichier"), T("Secret"), T("Traitement"), T("Terminé")];
   setT($("stepLabel"), (T("Étape {n} sur 3", { n: dotIdx }) + " · " + names[st.step - 1]).toLocaleUpperCase(LANG));
   const stepDir = st.step >= lastStep ? 1 : -1;
+  // Seule l'étape courante réagit : l'étape qui s'efface reste inerte pendant son animation.
+  for (const k of [1, 2, 3, 4]) $("s" + k).inert = k !== st.step;
   swapTo("step", [$("s1"), $("s2"), $("s3"), $("s4")], $("s" + st.step), {
     axis: "x", dir: stepDir,
     onIn: (el, instant) => { if (el.id === "s4") celebrate(el, instant); if (el.id === "s1") requestAnimationFrame(() => placeIndicator(false)); },
@@ -1817,6 +1828,7 @@ function render() {
   // mot de passe
   const pwEl = $("pw");
   pwEl.type = st.show ? "text" : "password";
+  pwEl.autocomplete = enc ? "new-password" : "current-password";
   pwEl.classList.toggle("mono", st.show);
   if (lastShow !== st.show) {
     const on = st.show ? $("eyeOff") : $("eyeOn"), off = st.show ? $("eyeOn") : $("eyeOff");
@@ -1941,20 +1953,30 @@ function render() {
 }
 
 /* ---------- actions ---------- */
-async function pickFiles(list, append) {
+// Ajouts traités l'un après l'autre : deux sélections rapprochées ne s'écrasent pas.
+let pickChain = Promise.resolve(), pickGen = 0;
+function pickFiles(list, append) {
   const add = Array.from(list || []);
-  if (!add.length) return;
-  const items = append ? st.files.slice() : [];
+  if (!add.length) return pickChain;
+  const gen = pickGen;
+  pickChain = pickChain.then(() => pickNow(add, append, gen)).catch((e) => console.error(e));
+  return pickChain;
+}
+async function pickNow(add, append, gen) {
+  const got = [];
   for (const f of add) {
-    const it = { file: f, info: null, bad: false, old: false };
-    if (ENC_RE.test(f.name)) {
-      try { it.info = parseHeader(new Uint8Array(await f.slice(0, maxHeaderLen).arrayBuffer())); } catch (e) { it.info = null; }
+    // Fichier chiffré : extension .enc, ou en-tête AllEncrypt valide (fichier renommé en route).
+    const it = { file: f, info: null, bad: false, old: false, enc: ENC_RE.test(f.name) };
+    try { it.info = parseHeader(new Uint8Array(await f.slice(0, maxHeaderLen).arrayBuffer())); } catch (e) { it.info = null; }
+    if (it.info) it.enc = true;
+    if (it.enc) {
       it.old = isOldMode(it.info);
       it.bad = !it.info || it.old;
-    }
-    items.push(it);
+    } else it.info = null;
+    got.push(it);
   }
-  setFiles(items, true);
+  if (gen !== pickGen || busy) return; // page remise à zéro (ou traitement lancé) entre-temps
+  setFiles((append ? st.files.slice() : []).concat(got), true);
 }
 // Secret de passkey nécessaire pour un en-tête : même passkey et, en mode PRF, même sel PRF.
 const pkGroupId = (info) => info.mode + ":" + b64uEncode(info.credId) + (info.mode === MODE_PASSKEY ? ":" + b64uEncode(info.prfSalt) : "");
@@ -1973,7 +1995,7 @@ const sameBytes = (a, b) => !!a && !!b && a.length === b.length && a.every((x, i
 // Plusieurs fichiers : tous à chiffrer, ou tous des .enc déchiffrables avec le même secret.
 function setFiles(items, notify) {
   st.files = items; st.file = items.length ? items[0].file : null; st.err = "";
-  const encs = items.filter((it) => ENC_RE.test(it.file.name));
+  const encs = items.filter((it) => it.enc);
   const infos = encs.map((it) => it.info).filter((x) => x && !isOldMode(x));
   const ref = infos[0] || null;
   st.fileInfo = ref;
@@ -2024,12 +2046,13 @@ function setText(v) {
 
 let busy = false;
 async function run() {
-  if (busy) return;
+  if (busy || st.step !== 2 || !hasInput() || (st.kind === "file" ? st.fileBad : st.textBad)) return;
   busy = true;
   const isText = st.kind === "text";
   const enc = isEnc();
   const method = st.method;
-  let secret = method === "pw" ? st.pw : st.pkSel;
+  // Copies : le secret affiché peut être retiré pendant le traitement sans changer ce qui est chiffré.
+  let secret = method === "pw" ? st.pw : st.pkSel ? Object.assign({}, st.pkSel, { key: st.pkSel.key.slice() }) : null;
   if (method === "passkey" && !enc) {
     // Une validation par secret différent (passkeys différentes, ou anciens fichiers PRF à sel aléatoire).
     // La première suit tout de suite le clic (activation utilisateur exigée par certains navigateurs) ;
@@ -2060,7 +2083,13 @@ async function run() {
     secret = null;
   }
   const secretOf = (info) => method === "pw" ? st.pw : enc ? secret : st.pkSecrets.get(pkGroupId(info));
-  const kfKey = useKf() && st.kf ? st.kf.key : null, kfName = kfKey ? st.kf.name : "";
+  const kfKey = useKf() && st.kf ? st.kf.key.slice() : null, kfName = kfKey ? st.kf.name : "", kfGen = kfKey ? st.kf.gen : null;
+  const wipeRun = () => { if (kfKey) kfKey.fill(0); if (method === "passkey" && enc && secret && secret.key) secret.key.fill(0); };
+  if (enc && kfKey && !isText && st.kf && st.files.some((it) => sameFile(it.file, st.kf))) {
+    wipeRun(); busy = false;
+    st.err = T("Le fichier-clé ne peut pas être l'un des fichiers à chiffrer : choisis-en un autre."); render();
+    return;
+  }
   st.err = ""; st.prog = 0; st.step = 3;
   const up = st.upgrade && !isText;
   $("workingLabel").textContent = up ? T("Mise à niveau en cours…") : enc ? T("Chiffrement en cours…") : T("Déchiffrement en cours…");
@@ -2080,7 +2109,8 @@ async function run() {
       let bytes;
       if (enc) bytes = te.encode(st.text);
       else {
-        bytes = b64uDecode(st.text.replace(/\s+/g, "").slice(4));
+        const tok = aeToken(st.text);
+        bytes = tok && b64uDecode(tok.slice(4));
         if (!bytes) throw new UserError(T("Message chiffré invalide (caractères inattendus)."));
       }
       jobs.push({ name: "", size: bytes.length, read: async (o, n) => bytes.subarray(o, o + n), start: 0 });
@@ -2175,6 +2205,7 @@ async function run() {
         }
         dataBase += j.size - j.start;
         const outName = enc ? j.name : up ? j.name.replace(ENC_RE, "") : (j.name.replace(ENC_RE, "") || T("fichier"));
+        // (un fichier chiffré renommé sans .enc garde son nom une fois déchiffré)
         const sfx = enc || up ? ".enc" : "";
         if (multi) zip.add(outName, sink.blob(), crc, sfx);
         else out = { blob: sink.blob(), name: safeName(outName + sfx) };
@@ -2190,7 +2221,9 @@ async function run() {
     if (method === "passkey" && !enc) clearPkSecrets();
     st.outV1 = !enc && !up && !isText && jobs.some((j) => j.info.version === 1 && j.info.mode === MODE_PW && j.info.passes > 1);
     st.usedKf = enc && !up ? kfName : "";
-    st.usedKfGen = st.usedKf && st.kf && st.kf.gen ? st.kf.gen : null; // fichier généré : retéléchargeable jusqu'au bout
+    st.usedKfGen = st.usedKf && kfGen ? kfGen : null; // fichier généré : retéléchargeable jusqu'au bout
+    // Plus besoin des secrets : mot de passe et fichier-clé sont effacés (« Recommencer » repart de zéro).
+    st.pw = ""; $("pw").value = ""; st.show = false; clearKf(); st.kfOn = false;
     st.enc = enc; st.usedPasses = passes; st.usedMethod = method; st.outCount = jobs.length; st.outUp = up;
     st.usedPassesMixed = !enc && new Set(jobs.map((j) => j.info.passes)).size > 1;
     if (method === "passkey") { if (enc) clearPasskey(); else if (secret && secret.key) secret.key.fill(0); }
@@ -2216,6 +2249,7 @@ async function run() {
     st.err = e instanceof UserError ? e.message : T("Erreur inattendue : {m}", { m: e && e.message ? e.message : e });
     if (method === "passkey" && !enc) clearPkSecrets(); // validations réussies : l'échec vient du contenu
   } finally {
+    wipeRun();
     busy = false;
     render();
     if (st.step === 4) { announce($("doneTitle").textContent); focusLater($(isText ? "copy" : "download")); }
@@ -2245,12 +2279,18 @@ function stepProgress() {
 
 function restart() {
   clearPasskey(); clearKf();
+  kfSeq++; pkSeq++; pickGen++; // lectures et demandes de passkey en cours : leur résultat sera ignoré
   Object.assign(st, {
     step: 1, file: null, files: [], fileInfo: null, fileBad: false, fileMixed: false, fileDiff: false, fileNew: false, outCount: 1, outUp: false, text: "", textInfo: null,
     pw: "", show: false, passes: 1, prog: 0, err: "", textBad: false, fileOld: false, textOld: false,
     out: null, outName: "", outText: "", method: "pw", outV1: false, kfOn: false, kfBusy: false, usedKf: "", usedKfGen: null,
   });
   $("kfInput").value = "";
+  st.pkBusy = false;
+  for (const id of ["fileName", "fileSize", "kfName", "kfSub", "tip", "errText"]) $(id).textContent = "";
+  clearTimeout(snackTimer); if (snackHide) { snackHide.cancel(); snackHide = null; }
+  $("snack").hidden = true; $("snack").textContent = "";
+  $("kfName").removeAttribute("title");
   $("outText").textContent = ""; $("outName").textContent = ""; $("inputName").textContent = "";
   $("fileInput").value = ""; $("fileInputAdd").value = ""; $("msg").value = ""; $("pw").value = ""; $("passes").value = "1";
   render();
@@ -2319,13 +2359,15 @@ $("clearFile").onclick = () => { $("fileInput").value = ""; setFiles([]); focusL
 $("msg").addEventListener("input", (e) => setText(e.target.value));
 
 $("next").onclick = () => {
+  if (busy || st.step !== 1 || $("next").disabled) return;
   st.step = 2; st.err = ""; render();
   const enc = isEnc();
   focusLater(st.method === "pw" ? $("pw") : enc ? (st.pkSel ? $("start") : $("pkUse")) : $("start"));
 };
-$("back").onclick = () => { st.step = 1; st.err = ""; render(); focusLater($("next")); };
-$("chipPw").onclick = () => { st.method = "pw"; st.err = ""; render(); };
-$("kfChip").onclick = () => { st.kfOn = !st.kfOn; st.err = ""; render(); if (st.kfOn) focusLater(st.kf ? $("start") : $("kfInput")); };
+$("back").onclick = () => {
+  if (busy) return; st.step = 1; st.err = ""; render(); focusLater($("next")); };
+$("chipPw").onclick = () => { if (busy) return; st.method = "pw"; st.err = ""; render(); };
+$("kfChip").onclick = () => { if (busy) return; st.kfOn = !st.kfOn; st.err = ""; render(); if (st.kfOn) focusLater(st.kf ? $("start") : $("kfInput")); };
 let kfSeq = 0;
 $("kfInput").onchange = async (e) => {
   const f = e.target.files && e.target.files[0];
@@ -2337,8 +2379,12 @@ $("kfInput").onchange = async (e) => {
     await sodiumReady;
     const key = await keyfileMaterial(f);
     if (seq !== kfSeq) { key.fill(0); return; }
+    if (isEnc() && st.kind === "file" && st.files.some((it) => sameFile(it.file, f))) {
+      key.fill(0);
+      throw new UserError(T("Le fichier-clé ne peut pas être l'un des fichiers à chiffrer : choisis-en un autre."));
+    }
     clearKf();
-    st.kf = { name: f.name, size: f.size, key, gen: null };
+    st.kf = { name: f.name, size: f.size, lastModified: f.lastModified, key, gen: null };
     focusLater($("start"));
   } catch (er) {
     if (seq === kfSeq) st.err = er instanceof UserError ? er.message : T("Lecture du fichier-clé impossible : {m}", { m: er && er.message ? er.message : er });
@@ -2347,6 +2393,7 @@ $("kfInput").onchange = async (e) => {
   }
 };
 $("kfGen").onclick = async () => {
+  if (busy) return;
   await sodiumReady;
   const raw = sodium.randombytes_buf(32);
   const name = "allencrypt-" + randomString(6, "0123456789ABCDEFGHJKMNPQRSTVWXYZ").toLowerCase() + ".aekey";
@@ -2361,11 +2408,14 @@ $("kfGen").onclick = async () => {
 };
 $("kfDone").onclick = () => { if (st.usedKfGen) downloadBlob(st.usedKfGen, st.usedKf); };
 $("kfSave").onclick = () => { if (st.kf && st.kf.gen) downloadBlob(st.kf.gen, st.kf.name); };
-$("kfClear").onclick = () => { clearKf(); kfSeq++; st.err = ""; render(); focusLater($("kfInput")); };
-$("chipPk").onclick = () => { st.method = "passkey"; st.err = ""; render(); };
+$("kfClear").onclick = () => { if (busy) return; clearKf(); kfSeq++; st.err = ""; render(); focusLater($("kfInput")); };
+$("chipPk").onclick = () => { if (busy) return; st.method = "passkey"; st.err = ""; render(); };
 
+let pkSeq = 0;
 async function choosePasskey(mode /* "use" | "create" | "activate" */) {
-  if (st.pkBusy) return;
+  if (st.pkBusy || busy) return;
+  const seq = ++pkSeq;
+  const stale = (r) => { if (seq === pkSeq) return false; if (r && r.key) r.key.fill(0); if (r && r.uh) r.uh.fill(0); return true; };
   st.pkBusy = true; st.err = ""; render();
   try {
     if (mode === "activate") {
@@ -2378,7 +2428,12 @@ async function choosePasskey(mode /* "use" | "create" | "activate" */) {
         if (e instanceof UserError && e.message !== T(NO_SECRET) && e.message !== T(NEED_PRF)) throw new UserError(T("Validation annulée ou expirée : clique à nouveau sur « Activer la passkey »."));
         throw e;
       }
-      // Sans PRF, le secret est l'identifiant utilisateur choisi à la création.
+      if (stale(r)) return;
+      // Sans PRF, le secret est l'identifiant utilisateur choisi à la création : le gestionnaire doit le rendre tel quel.
+      if (r.kind === "uh" && !sameBytes(r.key, p.uh)) {
+        r.key.fill(0); clearPasskey();
+        throw new UserError(T("Le gestionnaire n'a pas rendu le secret enregistré dans cette passkey : elle ne peut pas servir à chiffrer. Crée une nouvelle passkey."));
+      }
       const sel = r.kind === "prf" ? r : { credId: p.credId, kind: "uh", key: p.uh.slice() };
       if (r.kind === "uh") r.key.fill(0);
       clearPasskey();
@@ -2387,6 +2442,7 @@ async function choosePasskey(mode /* "use" | "create" | "activate" */) {
     } else {
       const prfSalt = PRF_FIXED.slice();
       const r = mode === "create" ? await passkeyCreate(prfSalt, passkeyName($("pkName").value || pkDefaultName())) : await passkeyGet(null, prfSalt, "any");
+      if (stale(r)) return;
       clearPasskey();
       if (r.pending) { st.pkPending = { credId: r.credId, uh: r.uh, name: r.name, prfSalt }; }
       else { st.pkSel = Object.assign(r, { prfSalt }); toast(mode === "create" ? T("Passkey créée et prête") : T("Passkey prête")); }
@@ -2402,8 +2458,8 @@ async function choosePasskey(mode /* "use" | "create" | "activate" */) {
 $("pkUse").onclick = () => choosePasskey("use");
 $("pkCreate").onclick = () => choosePasskey("create");
 $("pkActivateBtn").onclick = () => choosePasskey("activate");
-$("pkActCancel").onclick = () => { clearPasskey(); st.err = ""; render(); focusLater($("pkUse")); };
-$("pkClear").onclick = () => { clearPasskey(); render(); focusLater($("pkUse")); };
+$("pkActCancel").onclick = () => { if (busy) return; clearPasskey(); st.err = ""; render(); focusLater($("pkUse")); };
+$("pkClear").onclick = () => { if (busy) return; clearPasskey(); render(); focusLater($("pkUse")); };
 $("pkName").addEventListener("input", () => render());
 $("pw").addEventListener("input", (e) => { st.pw = e.target.value; st.err = ""; render(); });
 $("pw").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("start").disabled) run(); });

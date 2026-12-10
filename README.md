@@ -86,7 +86,8 @@ Corps : chaque bloc traverse les couches 1 → n (+17 o par couche), données as
 
 - Mot de passe : *c*₁ = Argon2id(mdp, sel₁), *c*ᵢ = Argon2id(mdp ‖ *c*ᵢ₋₁, selᵢ) ; passkey : matière de la couche *i*
   calculée comme en version 1.
-- Clé de la couche *i* = BLAKE2b‑256(clé = *c*ᵢ, `AllEncrypt-AE2-layer` ‖ *i* ‖ algoᵢ).
+- Clé de la couche *i* = BLAKE2b‑256(clé = *c*ᵢ, `AllEncrypt-AE2-layer` ‖ octet (*i* − 1) ‖ octet algoᵢ), avec algo = 0
+  (XChaCha20) ou 1 (AES) : l'octet d'indice compte les couches à partir de 0.
 - 1re, 3e, 5e… couche : XChaCha20‑Poly1305 `secretstream` ; 2e, 4e… couche : AES‑256‑GCM avec
   sous‑clé = BLAKE2b‑256(clé = clé de couche, graine de 24 o), nonce = n° de bloc (7 o LE) ‖ 0⁴ ‖ drapeau « dernier bloc »,
   +16 o par bloc. Mêmes données associées.
