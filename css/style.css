@@ -64,7 +64,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 header nav { display: flex; align-items: center; gap: 8px; }
 .logo { display: flex; align-items: center; height: 48px; font-size: 22px; font-weight: 700; font-stretch: 115%; letter-spacing: -.01em; text-decoration: none; }
 .lien { display: flex; align-items: center; height: 48px; padding: 0 14px; font-size: 15px; font-weight: 600; text-decoration: none; }
-.theme { width: 48px; height: 48px; padding: 0; border-radius: 24px; background: var(--s2); color: var(--on); display: grid; place-items: center; }
+.theme { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 24px; background: var(--s2); color: var(--on); display: grid; place-items: center; }
 
 /* Boutons */
 .btn { height: 56px; padding: 0 26px; border-radius: 28px; font-weight: 600; }
@@ -81,6 +81,8 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .forme { --taille: min(440px, 92cqw); position: relative; width: var(--taille); height: var(--taille); display: grid; place-items: center; transition: width .65s var(--spring), height .65s var(--spring); }
 .rotation { position: absolute; inset: 0; }
 .contour { width: 100%; height: 100%; background: var(--pc); clip-path: var(--cookie); transition: clip-path .75s var(--spring), background-color .5s; }
+/* En tournant, les coins du carré dépasseraient de l'écran et feraient défiler la page. */
+:is([data-etape="accueil"], [data-etape="calcul"]) .forme { overflow: clip; }
 .forme > svg { position: relative; }
 
 [data-etape="accueil"] .rotation { animation: tourne 40s linear infinite; }
@@ -121,7 +123,9 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .force { display: flex; align-items: center; gap: 14px; padding-left: 20px; min-height: 44px; }
 .jauge { flex: 1; height: 8px; border-radius: 4px; background: var(--s2); overflow: hidden; }
 .jauge div { width: 0; height: 100%; border-radius: 4px; background: var(--p); transition: width .5s var(--spring); }
-.force span { color: var(--onv); font-size: 14px; min-width: 44px; }
+.niveau { color: var(--onv); font-size: 14px; min-width: 44px; }
+.avis { margin-top: 12px; color: var(--onv); }
+.invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .actions { display: flex; gap: 8px; }
 .actions [type="submit"] { flex: 1; }
 

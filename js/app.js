@@ -16,6 +16,7 @@ const ERREURS = {
   version: ['Version inconnue.', 'Ce fichier vient d\'une autre version d\'AllEncrypt, ou il est abîmé.'],
   lecture: ['Fichier illisible.', 'Il a peut-être été déplacé ou modifié. Annule, puis choisis-le à nouveau.'],
   memoire: ['Mémoire insuffisante.', 'Ferme quelques onglets, puis réessaie.'],
+  taille: ['Fichier trop gros pour ce navigateur.', 'Libère de l\'espace disque, ou essaie hors navigation privée.'],
   inconnu: ['Quelque chose a échoué.', 'Recharge la page, puis réessaie.']
 };
 
@@ -69,8 +70,9 @@ function taille(octets) {
 
 function nomDeSortie(nom, chiffrer) {
   if (chiffrer) return nom + '.enc';
-  // Un second téléchargement donne « photo.jpg (1).enc » : le numéro passe avant l'extension.
-  return nom.replace(/\.enc$/i, '').replace(/^(.+)(\.[^. ()]+)( ?\(\d+\))$/, '$1$3$2') || 'fichier';
+  // Un second téléchargement donne « photo.jpg (1).enc », « photo.jpg 2.enc » ou « photo.jpg-1.enc »
+  // selon le navigateur : le numéro passe avant l'extension.
+  return nom.replace(/\.enc$/i, '').replace(/^(.+)(\.(?=[^. ()-]*[a-z])[^. ()-]+)( ?\(\d+\)|[ -]\d{1,2})$/i, '$1$3$2') || 'fichier';
 }
 
 /* ---------- Choix du fichier ---------- */
@@ -90,10 +92,17 @@ async function charger(fichier) {
   for (const el of document.querySelectorAll('[data-nom]')) el.textContent = fichier.name;
   $('taille').textContent = taille(fichier.size);
   $('detecte').textContent = chiffrer ? 'À chiffrer' : 'Déjà chiffré, à déchiffrer';
+  $('avis').hidden = !chiffrer || !/\.enc([ -]?\(?\d+\)?)?$/i.test(fichier.name);
   $('lancer').textContent = chiffrer ? 'Chiffrer' : 'Déchiffrer';
   $('force').hidden = $('rappel').hidden = !chiffrer;
   aller('mdp', { fichier, chiffrer });
-  if (matchMedia('(pointer: fine)').matches) mdp.focus(); // sur mobile, le clavier cacherait l'écran
+  viserMdp();
+}
+
+/** Place le focus dans le formulaire. Sur écran tactile, on évite le champ : le clavier cacherait l'écran. */
+function viserMdp() {
+  if (matchMedia('(pointer: fine)').matches) { mdp.focus(); mdp.select(); }
+  else $('titre-mdp').focus();
 }
 
 function recommencer() {
@@ -160,9 +169,16 @@ function longueurUtile(mot) {
 }
 
 function mesurer() {
-  const score = Math.min(1, longueurUtile(mdp.value) / 18);
+  const mot = mdp.value, unSurDeux = r => [...mot].filter((_, i) => i % 2 === r).join('');
+  const utile = Math.min(
+    longueurUtile(mot),
+    longueurUtile(mot.replace(/(.)\1+/g, '$1')), // 112233
+    longueurUtile(unSurDeux(0)) + longueurUtile(unSurDeux(1)) // 010203
+  );
+  const score = Math.min(1, utile / 18);
   $('jauge').style.width = score * 100 + '%';
-  $('niveau').textContent = !mdp.value ? '' : score < .45 ? 'Faible' : score < .85 ? 'Moyen' : 'Fort';
+  const niveau = !mot ? '' : score < .45 ? 'Faible' : score < .85 ? 'Moyen' : 'Fort';
+  if ($('niveau').textContent !== niveau) $('niveau').textContent = niveau; // annoncé seulement s'il change
   $('lancer').disabled = !mdp.value;
 }
 
@@ -271,7 +287,7 @@ $('formulaire').addEventListener('submit', async ev => {
     if (tache !== celleCi) return;
     aller('mdp');
     erreurMdp(ERREURS[e.code] ? e.code : 'inconnu');
-    if (matchMedia('(pointer: fine)').matches) { mdp.focus(); mdp.select(); }
+    viserMdp();
   }
   tache = null;
 });

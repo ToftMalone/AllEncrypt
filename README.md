@@ -10,8 +10,18 @@ C'est un site statique, sans compilation : ouvre `index.html`, ou sers le dossie
 python3 -m http.server
 ```
 
-Pour la mise en ligne, copie le dossier chez n'importe quel hébergeur statique, **en https**.
 Ouvert en double-cliquant sur `index.html`, le site marche aussi, mais la page se fige pendant le calcul de la clé.
+
+## Mise en ligne
+
+Copie le dossier chez n'importe quel hébergeur statique, **en https**.
+
+La balise CSP des pages leur interdit tout accès au réseau, mais elle ne s'applique pas à `js/worker.js`, qui
+manipule le fichier et le mot de passe. Si ton hébergeur permet de régler les en-têtes, ajoute celui-ci sur ce fichier :
+
+```
+Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'
+```
 
 ## Tests
 

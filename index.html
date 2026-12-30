@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Aucune connexion réseau autorisée depuis la page : ni fichier ni mot de passe ne peuvent en sortir. -->
+<!-- Interdit toute connexion réseau à la page. Le worker n'est pas couvert par cette balise : voir « Mise en ligne » dans le README. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
@@ -47,9 +47,10 @@
 
 <form class="formulaire entre-lent" id="formulaire" data-pour="mdp" hidden>
 <div class="fichier">
-<h1 class="nom" data-nom></h1>
+<h1 class="nom" id="titre-mdp" tabindex="-1" data-nom></h1>
 <div class="discret" id="taille"></div>
 <div class="detecte" id="detecte" role="status"></div>
+<p class="avis" id="avis" role="status" hidden>Ce fichier .enc n'est pas reconnu : il est abîmé ou vient d'un autre outil. Tu peux seulement le chiffrer à nouveau.</p>
 </div>
 <div class="champ">
 <label for="mdp">Mot de passe</label>
@@ -60,7 +61,7 @@
 <div class="alerte entre" id="alerte-mdp" role="alert" hidden><strong></strong> <span></span></div>
 <div class="force" id="force">
 <div class="jauge"><div id="jauge"></div></div>
-<span id="niveau"></span>
+<div class="niveau" role="status" aria-atomic="true"><span class="invisible">Force du mot de passe : </span><span id="niveau"></span></div>
 <button type="button" class="btn doux petit" id="generer">Générer</button>
 </div>
 </div>

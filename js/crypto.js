@@ -26,7 +26,7 @@ const AllEncrypt = (() => {
   const ARGON_OPS = 3, ARGON_MEM = 128 * 1024 * 1024;
 
   class CryptoError extends Error {
-    /** @param {'motdepasse'|'altere'|'version'|'lecture'|'memoire'} code */
+    /** @param {'motdepasse'|'altere'|'version'|'lecture'|'memoire'|'taille'} code */
     constructor(code) { super(code); this.code = code; }
   }
 
@@ -55,10 +55,19 @@ const AllEncrypt = (() => {
   function collector() {
     const blobs = [];
     let parts = [];
-    const flush = () => { blobs.push(new Blob(parts)); parts = []; };
+    // Faute de place, un navigateur peut créer sans erreur un Blob illisible : on relit un octet pour le savoir.
+    const check = async blob => {
+      try { await blob.slice(0, 1).arrayBuffer(); } catch { throw new CryptoError('taille'); }
+      return blob;
+    };
+    const flush = async () => {
+      const blob = new Blob(parts);
+      parts = [];
+      blobs.push(await check(blob));
+    };
     return {
-      add(bytes) { parts.push(bytes); if (parts.length === 32) flush(); },
-      finish() { flush(); return new Blob(blobs, { type: 'application/octet-stream' }); }
+      async add(bytes) { parts.push(bytes); if (parts.length === 32) await flush(); },
+      async finish() { await flush(); return check(new Blob(blobs, { type: 'application/octet-stream' })); }
     };
   }
 
@@ -78,12 +87,12 @@ const AllEncrypt = (() => {
     prefix.set(header, SIGNATURE.length + 1 + SALT);
 
     const out = collector();
-    out.add(prefix);
-    out.add(push(new Uint8Array(0), prefix, MESSAGE));
+    await out.add(prefix);
+    await out.add(push(new Uint8Array(0), prefix, MESSAGE));
     let pos = 0;
     do { // au moins un morceau, même pour un fichier vide
       const end = Math.min(pos + CHUNK, file.size);
-      out.add(push(await read(file, pos, end), null, end === file.size ? FINAL : MESSAGE));
+      await out.add(push(await read(file, pos, end), null, end === file.size ? FINAL : MESSAGE));
       pos = end;
       onProgress(file.size ? pos / file.size : 1);
     } while (pos < file.size);
@@ -114,7 +123,7 @@ const AllEncrypt = (() => {
       if (!chunk || (chunk.tag === sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL) !== isLast) {
         throw new CryptoError('altere');
       }
-      out.add(chunk.message);
+      await out.add(chunk.message);
       pos = end;
       onProgress(pos / file.size);
     }
