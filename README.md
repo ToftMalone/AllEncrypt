@@ -36,6 +36,7 @@ node --test
 | --- | --- |
 | `index.html`, `js/app.js` | l'outil et ses écrans |
 | `js/crypto.js` | le chiffrement et la description du format `.enc` |
+| `js/zip.js` | réunit plusieurs fichiers dans un `.zip` avant le chiffrement (les dossiers vides ne sont pas gardés) |
 | `js/worker.js` | exécute `crypto.js` hors de la page |
 | `js/mots.js` | les 2048 mots du générateur |
 | `manifest.webmanifest`, `sw.js`, `icons/` | l'installation et l'usage hors ligne |
@@ -44,7 +45,10 @@ node --test
 
 ## Chiffrement
 
-- Clé : Argon2id, 3 passes, 128 Mio de mémoire, sel aléatoire de 16 octets.
+- Clé : Argon2id, sel aléatoire de 16 octets. L'option Résistance règle le coût :
+  3 passes sur 128 Mio (normale), puis 6, 12 ou 24 passes sur 256 Mio, soit 4, 8 ou 16 fois plus de travail.
+- Fichier-clé (option) : son empreinte BLAKE2b est mélangée à la clé. Il faut alors les deux.
+- Nom caché (option) : enregistré chiffré dans le fichier. L'indice, lui, est lisible par tous.
 - Contenu : XChaCha20-Poly1305 en flux (`secretstream` de libsodium), par morceaux de 1 Mio.
 
-Les fichiers `.enc` ne sont pas compatibles avec ceux de hat.sh.
+Les fichiers créés avec la première version du format s'ouvrent toujours. Les fichiers `.enc` ne sont pas compatibles avec ceux de hat.sh.

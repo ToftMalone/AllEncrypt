@@ -15,6 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/formes.css">
 <link rel="stylesheet" href="css/style.css">
+<script src="js/zip.js" defer></script>
 <script src="js/crypto.js" defer></script>
 <script src="js/mots.js" defer></script>
 <script src="js/app.js" defer></script>
@@ -38,7 +39,6 @@
 <div class="annonce-texte">
 <p>Début décembre, les autorités américaines ont signalé des faiblesses dans certains chiffrements, sans dire lesquels. Leurs recommandations visent surtout les clés publiques.</p>
 <p><strong>AllEncrypt n'utilise ni RSA, ni courbes elliptiques.</strong> Il chiffre à partir de ton mot de passe, avec Argon2id et XChaCha20-Poly1305. Aujourd'hui, à notre connaissance, rien de publié ne les remet en cause.</p>
-<button type="button" class="btn doux petit" id="replier-annonce">Replier</button>
 </div>
 </div>
 </aside>
@@ -50,9 +50,13 @@
 <div class="rotation"><div class="contour"></div></div>
 <div class="depot entre" data-pour="accueil">
 <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></svg>
-<h1 id="titre-depot">Dépose un fichier</h1>
-<button type="button" class="btn plein" id="choisir">Choisir un fichier</button>
-<input type="file" id="selecteur" hidden>
+<h1 id="titre-depot">Dépose tes fichiers</h1>
+<div class="choix">
+<button type="button" class="btn plein" id="choisir">Choisir des fichiers</button>
+<button type="button" class="texte" id="choisir-dossier" hidden>ou un dossier</button>
+</div>
+<input type="file" id="selecteur" multiple hidden>
+<input type="file" id="selecteur-dossier" webkitdirectory hidden>
 </div>
 <svg class="entre" data-pour="mdp" hidden width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/></svg>
 <div class="pct" id="pct" data-pour="calcul" hidden role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
@@ -66,12 +70,14 @@
 <h1 class="nom" id="titre-mdp" tabindex="-1" data-nom></h1>
 <div class="discret" id="taille"></div>
 <div class="detecte" id="detecte" role="status"></div>
-<p class="avis" id="avis" role="status" hidden>Ce fichier .enc n'est pas reconnu : il est abîmé ou vient d'un autre outil. Tu peux seulement le chiffrer à nouveau.</p>
+<p class="avis" id="avis" role="status" hidden></p>
 </div>
+<div class="indice" id="indice-recu" hidden><strong>Indice</strong> <span id="indice-texte"></span></div>
 <div class="champ">
 <label for="mdp">Mot de passe</label>
 <div class="saisie">
-<input id="mdp" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="alerte-mdp">
+<!-- Pas de type="password" : les navigateurs proposeraient d'enregistrer le mot de passe. Le masquage se fait en CSS (voir app.js). -->
+<input id="mdp" class="masque" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="alerte-mdp">
 <button type="button" id="voir" aria-label="Afficher le mot de passe" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="oeil-barre" d="M4 4l16 16"/></svg></button>
 </div>
 <div class="alerte entre" id="alerte-mdp" role="alert" hidden><strong></strong> <span></span></div>
@@ -79,6 +85,42 @@
 <div class="jauge"><div id="jauge"></div></div>
 <div class="niveau" role="status" aria-atomic="true"><span class="invisible">Force du mot de passe : </span><span id="niveau"></span></div>
 <button type="button" class="btn doux petit" id="generer">Générer</button>
+</div>
+</div>
+<div class="cle-requise" id="cle-requise" hidden>
+<div class="etiquette">Fichier-clé</div>
+<div id="cle-place-dechiffrer"></div>
+</div>
+<div class="options" id="options">
+<button type="button" class="options-titre" id="options-titre" aria-expanded="false" aria-controls="options-corps">Plus d'options <span class="compte" id="options-compte"></span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<div class="options-corps" id="options-corps">
+<div class="options-liste">
+<label class="option ligne" for="cacher-nom">
+<span><strong>Cacher le nom</strong><small id="cacher-nom-aide">Le vrai nom revient au déchiffrement. La taille reste visible.</small></span>
+<input type="checkbox" role="switch" class="bascule" id="cacher-nom" aria-describedby="cacher-nom-aide">
+</label>
+<div class="option">
+<div class="ligne"><label for="resistance"><strong>Résistance</strong></label><span class="niveau-resistance"><span id="resistance-nom">Normale</span><span class="cran" id="cran" aria-hidden="true"></span></span></div>
+<input type="range" id="resistance" min="0" max="3" step="1" value="0" aria-describedby="resistance-aide">
+<small id="resistance-aide"></small>
+</div>
+<div class="option">
+<strong id="cle-titre">Fichier-clé</strong>
+<small>Il faudra le mot de passe et ce fichier, resté intact. Si tu en perds un, tout est perdu.</small>
+<div id="cle-place-chiffrer">
+<div class="cle" id="cle">
+<button type="button" class="btn doux petit" id="choisir-cle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7L20 3M16 7l3 3"/></svg><span id="cle-nom">Choisir un fichier-clé</span></button>
+<button type="button" class="texte" id="retirer-cle" hidden>Retirer</button>
+<input type="file" id="selecteur-cle" hidden>
+</div>
+</div>
+</div>
+<div class="option">
+<label for="indice"><strong>Indice</strong></label>
+<small id="indice-aide">Visible par toute personne qui a le fichier. N'y mets pas le mot de passe.</small>
+<input type="text" class="saisie-texte" id="indice" maxlength="120" autocomplete="off" placeholder="Le nom de notre premier chat" aria-describedby="indice-aide">
+</div>
+</div>
 </div>
 </div>
 <div class="actions">
@@ -90,6 +132,7 @@
 <div class="calcul entre-lent" data-pour="calcul" hidden>
 <h1 id="titre-calcul" tabindex="-1"></h1>
 <div class="discret" data-nom></div>
+<div class="discret" id="phase" role="status"></div>
 <button type="button" class="btn doux" data-recommencer>Annuler</button>
 </div>
 
@@ -99,7 +142,7 @@
 <div class="discret" id="nom-sortie"></div>
 </div>
 <div class="rappel" id="rappel">
-<div>Garde bien ton mot de passe. Sans lui, personne ne pourra rouvrir ce fichier, même pas AllEncrypt.</div>
+<div id="rappel-texte"></div>
 <button type="button" class="btn doux petit" id="copier" aria-live="polite">Copier le mot de passe</button>
 </div>
 <div class="actions">
@@ -116,7 +159,7 @@
 <h2 id="titre-guide">Ton fichier ne quitte jamais ton appareil</h2>
 <ol class="etapes">
 <li><div class="numero n1" aria-hidden="true">1</div><div><h3>Le site reconnaît ton fichier</h3><p>Un fichier chiffré par AllEncrypt commence par une signature. Si elle est là, le site déchiffre. Sinon, il chiffre.</p></div></li>
-<li><div class="numero n2" aria-hidden="true">2</div><div><h3>Ton mot de passe devient une clé</h3><p>Argon2id le transforme en clé de chiffrement. Le calcul est volontairement lourd, pour ralentir quelqu’un qui essaierait des milliers de mots de passe.</p></div></li>
+<li><div class="numero n2" aria-hidden="true">2</div><div><h3>Ton mot de passe devient une clé</h3><p>Argon2id le transforme en clé de chiffrement. Le calcul est volontairement lourd, pour ralentir quelqu’un qui essaierait des milliers de mots de passe. L’option Résistance l’alourdit encore.</p></div></li>
 <li><div class="numero n3" aria-hidden="true">3</div><div><h3>Le fichier est chiffré morceau par morceau</h3><p>XChaCha20-Poly1305 rend le contenu illisible et repère la moindre modification. Le résultat est un fichier .enc, que tu gardes ou que tu envoies où tu veux.</p></div></li>
 </ol>
 <section class="questions">
@@ -124,7 +167,7 @@
 <details open><summary>Et si j’oublie mon mot de passe ?</summary><p>Le fichier est perdu. AllEncrypt ne connaît pas ton mot de passe et ne peut pas le réinitialiser.</p></details>
 <details><summary>Comment envoyer un fichier chiffré à quelqu’un ?</summary><p>Envoie le fichier .enc par le moyen que tu veux, et donne le mot de passe par un autre canal, par exemple de vive voix.</p></details>
 <details><summary>Que se passe-t-il si le fichier a été modifié ?</summary><p>Le déchiffrement s’arrête et le site te prévient. Tu ne récupères jamais un fichier altéré sans le savoir.</p></details>
-</section><button type="button" class="btn plein cta" data-fermer-guide>C'est compris</button>
+<details><summary>Et si je chiffre plusieurs fichiers ?</summary><p>AllEncrypt les réunit dans un seul fichier .enc. En le déchiffrant, tu récupères un .zip qui les contient tous.</p></details>
 </div>
 </dialog>
 </body>

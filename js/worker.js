@@ -1,14 +1,16 @@
 'use strict';
 // Le calcul se fait ici pour que la page reste fluide. Annuler revient à arrêter ce worker.
-importScripts('../vendor/libsodium/libsodium-sumo.js', '../vendor/libsodium/libsodium-wrappers.js', 'crypto.js');
+importScripts('../vendor/libsodium/libsodium-sumo.js', '../vendor/libsodium/libsodium-wrappers.js', 'zip.js', 'crypto.js');
 
-self.onmessage = async ({ data: { mode, file, password } }) => {
+self.onmessage = async ({ data: demande }) => {
   try {
     await sodium.ready;
-    const blob = await AllEncrypt[mode](sodium, file, password, progress => postMessage({ progress }));
-    postMessage({ blob });
+    postMessage({ resultat: await AllEncrypt.run(sodium, demande, {
+      progres: progres => postMessage({ progres }),
+      phase: phase => postMessage({ phase })
+    }) });
   } catch (e) {
-    postMessage({ error: e.code || 'inconnu' });
+    postMessage({ erreur: e.code || 'inconnu' });
   }
 };
-postMessage({ ready: true });
+postMessage({ pret: true });
