@@ -1,12 +1,12 @@
 'use strict';
 // Rend le site utilisable hors ligne. Le réseau passe toujours en premier, pour qu'une correction
 // de sécurité arrive dès la visite suivante ; la copie locale ne sert que sans connexion.
-const VERSION_SITE = 'rwpt6q3tv6qsi8z3'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
+const VERSION_SITE = 'ke0qqoqac30rfpog'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
 const CACHE = 'allencrypt';
 const FICHIERS = [
   './', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'css/formes.css', 'css/style.css', 'fonts/roboto-flex-latin.woff2',
-  'js/langues.js', 'js/zip.js', 'js/sortie.js', 'js/crypto.js', 'js/mots.js', 'js/app.js', 'js/worker.js',
+  'js/langues.js', 'js/zip.js', 'js/sortie.js', 'js/crypto.js', 'js/app.js', 'js/worker.js',
   'vendor/libsodium/libsodium-sumo.js', 'vendor/libsodium/libsodium-wrappers.js'
 ];
 // Gardés seulement après une première utilisation : inutile de les imposer à tout le monde.

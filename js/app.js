@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'rwpt6q3tv6qsi8z3'; // inscrite par version.js
+const VERSION_SITE = 'ke0qqoqac30rfpog'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -151,6 +151,7 @@ async function charger(fichiers) {
   $('indice-texte').textContent = info?.indice || '';
   $('indice-recu').hidden = !info?.indice;
   aller('mdp', { fichiers, groupe, nom, taille: octets, chiffrer });
+  mesurer();
   viserMdp();
 }
 
@@ -237,69 +238,51 @@ function longueurUtile(mot) {
   return n;
 }
 
-const BITS_PAR_MOT = 11; // 2048 mots possibles
-const BITS_PAR_SIGNE = 3; // prudent : un humain choisit rarement ses caractères au hasard
+// 64 signes, donc exactement 6 bits chacun. Sans I, l, 1, O ni 0, trop faciles à confondre en recopiant.
+const SIGNES = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#%+=?@';
+const BITS_PAR_SIGNE = 6;
 const BITS_FORT = 55;
-const DICO = new Set(Object.values(MOTS).flat());
 
-/**
- * Estime les bits d'un mot de passe tapé à la main. Les mots des listes comptent 11 bits au plus,
- * même collés les uns aux autres, et une seule fois chacun.
- */
+/** Estime, prudemment, les bits d'un mot de passe tapé à la main : un humain choisit rarement au hasard. */
 function estimerBits(mot) {
-  const utile = m => {
-    const unSurDeux = r => [...m].filter((_, i) => i % 2 === r).join('');
-    return Math.min(
-      longueurUtile(m),
-      longueurUtile(m.replace(/(.)\1+/g, '$1')), // 112233
-      longueurUtile(unSurDeux(0)) + longueurUtile(unSurDeux(1)) // 010203
-    );
-  };
-  const bas = mot.toLowerCase(), trouves = new Set();
-  let reste = '';
-  for (let i = 0; i < bas.length;) {
-    let n = 9;
-    while (n > 3 && !DICO.has(bas.slice(i, i + n))) n--;
-    if (n > 3) {
-      trouves.add(bas.slice(i, i + n));
-      reste = reste.replace(/[\s_.-]$/, ''); // un séparateur entre deux mots n'apporte rien
-      i += n;
-    } else reste += bas[i++];
-  }
-  const parMots = [...trouves].reduce((total, m) => total + Math.min(BITS_PAR_MOT, BITS_PAR_SIGNE * longueurUtile(m)), 0);
-  return Math.min(BITS_PAR_SIGNE * utile(mot), parMots + BITS_PAR_SIGNE * utile(reste));
+  const unSurDeux = r => [...mot].filter((_, i) => i % 2 === r).join('');
+  const utile = Math.min(
+    longueurUtile(mot),
+    longueurUtile(mot.replace(/(.)\1+/g, '$1')), // 112233
+    longueurUtile(unSurDeux(0)) + longueurUtile(unSurDeux(1)) // 010203
+  );
+  // Rien que des lettres : sans doute de vrais mots, plus faciles à deviner.
+  return utile * (/^[\p{L}\p{M}\s_.'-]*$/u.test(mot) ? 2 : 3);
 }
 
-let motsGeneres = []; // vide dès que le mot de passe est modifié à la main
+let genere = ''; // dernier mot de passe généré, oublié dès qu'il est modifié à la main
 
 function mesurer() {
-  if (mdp.value !== motsGeneres.join('-')) motsGeneres = [];
-  const nb = motsGeneres.length;
-  const bits = nb ? nb * BITS_PAR_MOT : estimerBits(mdp.value);
+  if (mdp.value !== genere) genere = '';
+  const bits = genere ? genere.length * BITS_PAR_SIGNE : estimerBits(mdp.value);
   const score = Math.min(1, bits / BITS_FORT);
   $('jauge').style.width = score * 100 + '%';
   const niveau = !mdp.value ? '' : score < .45 ? t('faible') : score < .85 ? t('moyen') : t('fort');
   if ($('niveau').textContent !== niveau) $('niveau').textContent = niveau; // annoncé seulement s'il change
-  $('bits').textContent = !mdp.value ? '' : (nb ? '' : '≈ ') + t('bits', { n: bits });
-  $('reglage').hidden = !nb;
+  $('bits').textContent = !mdp.value ? '' : (genere ? '' : '≈ ') + t('bits', { n: bits });
+  $('reglage').hidden = !etat.chiffrer || (!!mdp.value && !genere); // un mot de passe tapé à la main ne se règle pas
   $('lancer').disabled = !mdp.value;
 }
 
-function motAuHasard() {
-  const n = crypto.getRandomValues(new Uint32Array(1))[0];
-  const liste = MOTS[LANGUE] ?? MOTS.en;
-  return liste[n % liste.length]; // 2048 divise 2^32 : tous les mots ont la même chance
+function majCurseur() {
+  const curseur = $('curseur'), n = curseur.valueAsNumber, longueur = t('caracteres', { n });
+  $('longueur').textContent = longueur;
+  curseur.setAttribute('aria-valuetext', `${longueur}, ${t('bits', { n: n * BITS_PAR_SIGNE })}`);
+  curseur.style.setProperty('--plein', (n - curseur.min) / (curseur.max - curseur.min));
 }
 
-/** Garde les premiers mots déjà tirés et complète : déplacer le curseur ne change pas tout le mot de passe. */
-function generer(gardes = []) {
-  const curseur = $('curseur'), nb = curseur.valueAsNumber;
-  motsGeneres = Array.from({ length: nb }, (_, i) => gardes[i] ?? motAuHasard());
-  mdp.value = motsGeneres.join('-');
-  const mots = t('mots', { n: nb });
-  $('nb-mots').textContent = mots;
-  curseur.setAttribute('aria-valuetext', `${t('bits', { n: nb * BITS_PAR_MOT })}, ${mots}`);
-  curseur.style.setProperty('--plein', (nb - curseur.min) / (curseur.max - curseur.min));
+/** Garde le début déjà tiré et complète : déplacer le curseur ne change pas tout le mot de passe. */
+function generer(debut = '') {
+  const n = $('curseur').valueAsNumber;
+  // 64 divise 256 : tous les signes ont la même chance.
+  genere = debut.slice(0, n) + Array.from(crypto.getRandomValues(new Uint8Array(Math.max(0, n - debut.length))), o => SIGNES[o % 64]).join('');
+  if (!mdp.value) montrerMdp(true);
+  mdp.value = genere;
   mesurer();
   erreurMdp(null);
 }
@@ -307,7 +290,8 @@ function generer(gardes = []) {
 mdp.addEventListener('input', () => { mesurer(); erreurMdp(null); });
 $('voir').addEventListener('click', () => montrerMdp(!mdpVisible));
 $('generer').addEventListener('click', () => { generer(); montrerMdp(true); });
-$('curseur').addEventListener('input', () => generer(motsGeneres));
+$('curseur').addEventListener('input', () => { majCurseur(); generer(genere); });
+majCurseur();
 
 $('copier').addEventListener('click', async () => {
   let ok = true;

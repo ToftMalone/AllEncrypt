@@ -63,13 +63,13 @@ node --test
 | `js/sortie.js`, `sw.js` | l'écriture des gros résultats directement sur le disque |
 | `js/zip.js` | réunit plusieurs fichiers dans un `.zip` avant le chiffrement |
 | `js/worker.js` | exécute `crypto.js` hors de la page |
-| `js/mots.js` | les mots du générateur : français, anglais ou italien (anglais pour les autres langues) |
 | `manifest.webmanifest`, `sw.js`, `icons/` | l'installation et l'usage hors ligne |
 | `css/style.css`, `css/formes.css` | le style (teinte dans `--h`) et les formes |
 | `vendor/libsodium` | libsodium.js 0.9.0 (licence ISC), non modifié |
 
 ## Chiffrement
 
+- Générateur : 8 à 40 caractères tirés au hasard parmi 64, soit 6 bits chacun.
 - Clé : Argon2id, 3 passes, 128 Mio de mémoire, sel aléatoire de 16 octets.
 - Nom caché (option) : enregistré chiffré dans le fichier. L'indice, lui, est lisible par tous.
 - Contenu : XChaCha20-Poly1305 en flux (`secretstream` de libsodium), par morceaux de 1 Mio.
