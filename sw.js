@@ -1,7 +1,7 @@
 'use strict';
 // Rend le site utilisable hors ligne. Le réseau passe toujours en premier, pour qu'une correction
 // de sécurité arrive dès la visite suivante ; la copie locale ne sert que sans connexion, ou si le réseau ne répond pas.
-const VERSION_SITE = 'pni0pq76wa3bt8w5'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
+const VERSION_SITE = 'ojwmnnwahftzdqqk'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
 const CACHE = 'allencrypt';
 const FICHIERS = [
   './', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
