@@ -22,6 +22,18 @@
   systeme.addEventListener('change', appliquer);
   addEventListener('pageshow', ev => { if (ev.persisted) appliquer(); }); // retour en arrière
   addEventListener('DOMContentLoaded', () => {
-    document.getElementById('theme').addEventListener('click', () => poser(!root.classList.contains('dark')));
+    document.getElementById('theme').addEventListener('click', ev => {
+      const basculer = () => poser(!root.classList.contains('dark'));
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return basculer();
+      const r = ev.currentTarget.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const rayon = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.classList.add('bascule');
+      const vue = document.startViewTransition(basculer);
+      vue.ready.then(() => root.animate(
+        { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${rayon}px at ${x}px ${y}px)`] },
+        { duration: 550, easing: 'cubic-bezier(.3, 0, .1, 1)', pseudoElement: '::view-transition-new(root)' }
+      )).catch(() => {}); // transition sautée : le thème est posé quand même
+      vue.finished.finally(() => root.classList.remove('bascule'));
+    });
   });
 })();

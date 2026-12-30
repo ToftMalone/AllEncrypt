@@ -106,17 +106,27 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .alerte { padding: 12px 20px; border-radius: 20px; background: var(--ec); color: var(--oec); }
 .alerte.accueil { max-width: 440px; text-align: center; }
 
-/* Annonce temporaire : une pastille à droite, qui se déplie par-dessus la page sans rien décaler. */
-.annonce { position: absolute; z-index: 2; top: 84px; right: clamp(16px, 3%, 40px); max-width: calc(100% - 32px); }
-.annonce details { border-radius: 24px; background: var(--s2); font-size: 15px; }
-.annonce details[open] { width: 320px; max-width: 100%; box-shadow: 0 12px 40px oklch(0 0 0 / .22); }
-.annonce summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 14px; font-weight: 600; list-style: none; cursor: pointer; }
-.annonce summary::-webkit-details-marker { display: none; }
-.chevron { margin-left: auto; transition: transform .35s var(--fast); }
-[open] > summary .chevron { transform: rotate(180deg); }
-.annonce-texte { padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
-.annonce .actions { flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.annonce .lien { height: 44px; padding: 0; font-size: 14px; text-decoration: underline; }
+/* Annonce temporaire : une pastille à droite, qui grandit en carte par-dessus la page sans rien décaler. */
+.annonce { --large: min(320px, 100cqw - 32px); position: absolute; z-index: 2; top: 84px; right: clamp(16px, 3%, 40px); width: 204px; border-radius: 24px; background: var(--s2); overflow: hidden; animation: glisse .8s .35s var(--spring) backwards; transition: width .6s var(--spring), box-shadow .5s, background-color .4s; }
+.annonce.ouverte { width: var(--large); box-shadow: 0 12px 40px oklch(0 0 0 / .22); }
+.annonce-titre { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 16px 0 10px; border-radius: 24px; background: none; color: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.annonce :focus-visible { outline-offset: -3px; }
+.pastille { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--onp); }
+.pastille span { position: absolute; inset: 0; background: var(--p); clip-path: var(--cookie); transition: clip-path .75s var(--spring), transform .9s var(--spring); animation: respire 3.2s ease-in-out infinite; }
+.pastille b { position: relative; font-weight: 800; }
+.annonce-titre:hover .pastille span { transform: rotate(60deg); }
+.ouverte .pastille span { clip-path: var(--flower); transform: rotate(180deg); animation: none; }
+.chevron { margin-left: auto; transition: transform .6s var(--fast); }
+.ouverte .chevron { transform: rotate(180deg); }
+.annonce-corps { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .45s cubic-bezier(.3, 0, .1, 1), visibility .45s; }
+.ouverte .annonce-corps { grid-template-rows: 1fr; visibility: visible; }
+.annonce-texte { width: var(--large); min-height: 0; overflow: hidden; padding: 0 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font-size: 15px; }
+.annonce-texte > * { opacity: 0; transform: translateY(18px); transition: opacity .2s, transform .3s; }
+.annonce-texte > :first-child { margin-top: 4px; }
+.annonce-texte > :last-child { margin-bottom: 18px; }
+.ouverte .annonce-texte > * { opacity: 1; transform: none; transition: opacity .4s, transform .65s var(--spring); transition-delay: .1s; }
+.ouverte .annonce-texte > :nth-child(2) { transition-delay: .17s; }
+.ouverte .annonce-texte > :nth-child(3) { transition-delay: .24s; }
 
 /* Mot de passe */
 .formulaire { width: min(440px, 100%); display: flex; flex-direction: column; gap: 16px; }
@@ -154,8 +164,19 @@ header nav { display: flex; align-items: center; gap: 8px; }
 
 /* Fenêtre « Comment ça marche » */
 .guide { width: min(760px, 100% - 24px); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 32px; background: var(--s); color: var(--on); overflow: auto; overscroll-behavior: contain; }
-.guide[open] { animation: monte .55s var(--spring); }
-.guide::backdrop { background: oklch(.1 .01 145 / .55); }
+/* Elle sort du bouton « Comment ça marche », en haut à droite, et y retourne. */
+.guide { opacity: 0; transform: translateY(-40px) scale(.82); transform-origin: 85% 0; transition: opacity .25s, transform .3s cubic-bezier(.4, 0, 1, 1), display .3s allow-discrete, overlay .3s allow-discrete; }
+.guide[open] { opacity: 1; transform: none; transition: opacity .25s, transform .65s var(--spring), display .65s allow-discrete, overlay .65s allow-discrete; }
+.guide::backdrop { background: oklch(.1 .01 145 / .55); backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s, display .3s allow-discrete, overlay .3s allow-discrete; }
+.guide[open]::backdrop { opacity: 1; }
+@starting-style {
+  .guide[open] { opacity: 0; transform: translateY(-40px) scale(.82); }
+  .guide[open]::backdrop { opacity: 0; }
+}
+.guide[open] :is(h2, .etapes li, .questions, .cta) { animation: monte .7s calc(.08s + var(--rang, 0) * .07s) var(--spring) backwards; }
+.guide[open] .numero { animation: eclot .95s calc(.16s + var(--rang, 0) * .07s) var(--spring) backwards; }
+.etapes li:nth-child(1) { --rang: 1; } .etapes li:nth-child(2) { --rang: 2; } .etapes li:nth-child(3) { --rang: 3; }
+.questions { --rang: 4; } .cta { --rang: 5; }
 :root:has(.guide[open]) { overflow: hidden; }
 .guide-contenu { padding: clamp(20px, 5vw, 40px); display: flex; flex-direction: column; gap: 36px; }
 .fermer { position: sticky; top: 20px; z-index: 1; align-self: flex-end; margin-bottom: -84px; }
@@ -171,7 +192,14 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .n3 { background: var(--sc); color: var(--onsc); clip-path: var(--flower); }
 .questions { display: flex; flex-direction: column; gap: 8px; }
 .questions details { background: var(--s2); border-radius: 24px; padding: 0 22px; }
-.questions summary { cursor: pointer; padding: 16px 0; font-weight: 600; border-radius: 16px; }
+.questions summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; padding: 16px 0; font-weight: 600; border-radius: 16px; list-style: none; }
+.questions summary::-webkit-details-marker { display: none; }
+.questions summary::after { content: '+'; flex: none; font-size: 26px; font-weight: 500; line-height: 1; transition: transform .5s var(--fast); }
+.questions [open] > summary::after { transform: rotate(135deg); }
+/* Hauteur animée là où le navigateur sait le faire ; ailleurs, la réponse s'ouvre d'un coup. */
+.questions { interpolate-size: allow-keywords; }
+.questions details::details-content { height: 0; opacity: 0; overflow: clip; transition: height .45s cubic-bezier(.3, 0, .1, 1), opacity .3s, content-visibility .45s allow-discrete; }
+.questions details[open]::details-content { height: auto; opacity: 1; }
 .questions details p { padding-bottom: 20px; color: var(--onv); }
 .cta { flex: none; align-self: flex-start; padding: 0 34px; }
 
@@ -180,7 +208,15 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .entre-lent { animation: monte .7s var(--spring); }
 @keyframes tourne { to { transform: rotate(360deg); } }
 @keyframes monte { from { opacity: 0; transform: translateY(28px) scale(.96); } }
+@keyframes glisse { from { opacity: 0; transform: translateX(120%); } }
+@keyframes respire { 50% { transform: scale(1.14) rotate(30deg); } }
+@keyframes eclot { from { opacity: 0; transform: rotate(-160deg) scale(.2); } }
 @keyframes secoue { 20% { transform: translateX(-14px); } 45% { transform: translateX(11px); } 70% { transform: translateX(-6px); } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+  ::details-content { transition: none !important; }
 }
+
+/* Changement de thème : la nouvelle palette s'étend en cercle depuis le bouton (voir theme.js). */
+.bascule, .bascule *, .bascule *::after { transition: none !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

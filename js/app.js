@@ -79,13 +79,13 @@ function nomDeSortie(nom, chiffrer) {
 
 const annonce = $('annonce');
 if (annonce) {
-  const CLE = 'annonce-nsa-2026-12'; // à changer pour une nouvelle annonce, sinon elle resterait masquée
-  try { if (localStorage.getItem(CLE)) annonce.remove(); } catch { /* stockage bloqué : on l'affiche */ }
-  $('fermer-annonce')?.addEventListener('click', () => {
-    try { localStorage.setItem(CLE, 'vue'); } catch { /* elle reviendra à la prochaine visite */ }
-    annonce.remove();
-    $('choisir').focus();
-  });
+  const titre = $('annonce-titre');
+  const deplier = ouvert => {
+    annonce.classList.toggle('ouverte', ouvert);
+    titre.setAttribute('aria-expanded', ouvert);
+  };
+  titre.addEventListener('click', () => deplier(!annonce.classList.contains('ouverte')));
+  $('replier-annonce').addEventListener('click', () => { deplier(false); titre.focus(); });
 }
 
 /* ---------- Fenêtre « Comment ça marche » ---------- */

@@ -31,22 +31,19 @@
 </header>
 
 <!-- Annonce temporaire (décembre 2026). Pour la retirer, supprime ce bloc : le reste du site n'en dépend pas. -->
-<aside class="annonce entre" id="annonce" data-pour="accueil" aria-label="Annonce">
-<details>
-<summary>
-<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>
+<aside class="annonce" id="annonce" data-pour="accueil" aria-label="Annonce">
+<button type="button" class="annonce-titre" id="annonce-titre" aria-expanded="false" aria-controls="annonce-corps">
+<span class="pastille" aria-hidden="true"><span></span><b>!</b></span>
 Alerte de la NSA
 <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-</summary>
+</button>
+<div class="annonce-corps" id="annonce-corps">
 <div class="annonce-texte">
 <p>Début décembre, les autorités américaines ont signalé des faiblesses dans certains chiffrements, sans dire lesquels. Leurs recommandations visent surtout les clés publiques.</p>
 <p><strong>AllEncrypt n'utilise ni RSA, ni courbes elliptiques.</strong> Il chiffre à partir de ton mot de passe, avec Argon2id et XChaCha20-Poly1305. À notre connaissance, rien de publié ne les remet en cause au 30 décembre 2026.</p>
-<div class="actions">
-<a class="lien" href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities" target="_blank" rel="noopener">Lire le communiqué (en anglais)</a>
-<button type="button" class="btn doux petit" id="fermer-annonce">J'ai compris</button>
+<button type="button" class="btn doux petit" id="replier-annonce">Replier</button>
 </div>
 </div>
-</details>
 </aside>
 
 <main>
