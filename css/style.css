@@ -109,15 +109,21 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .alerte.accueil { max-width: 440px; text-align: center; }
 
 /* Annonce temporaire : une pastille à droite, qui grandit en carte par-dessus la page sans rien décaler. */
-.annonce { transform-origin: 100% 50%; --large: min(320px, 100cqw - 32px); position: absolute; z-index: 2; top: 84px; right: clamp(16px, 3%, 40px); width: 204px; border-radius: 24px; background: var(--s2); overflow: hidden; animation: glisse .8s .35s var(--spring) backwards; transition: width .6s var(--spring), box-shadow .5s, background-color .4s; }
-.annonce.ouverte { width: var(--large); box-shadow: 0 12px 40px oklch(0 0 0 / .22); }
+.annonce { --rouge: oklch(.5 .2 25); transform-origin: 100% 50%; --large: min(320px, 100cqw - 32px); position: absolute; z-index: 2; top: 84px; right: clamp(16px, 3%, 40px); width: 204px; border-radius: 24px; background: var(--rouge); color: #fff; overflow: hidden; animation: glisse .8s .35s var(--spring) backwards, coeur 1.8s 1.2s infinite, tremble 4.5s 2s infinite; transition: width .6s var(--spring); }
+/* Lueur de gyrophare qui balaie l'encadré. */
+.annonce::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, oklch(.8 .16 40 / .5) 50%, transparent 70%); transform: translateX(-100%); animation: gyrophare 3.6s 1.2s ease-in-out infinite; pointer-events: none; }
+.annonce > * { position: relative; }
+.annonce.ouverte { width: var(--large); animation-name: glisse, coeur, sursaut; animation-duration: .8s, 3s, .55s; animation-delay: .35s, 0s, 0s; animation-iteration-count: 1, infinite, 1; }
 .annonce-titre { display: flex; align-items: center; gap: 10px; width: 100%; height: 48px; padding: 0 16px 0 10px; border-radius: 24px; background: none; color: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.annonce :focus-visible { outline-offset: -3px; }
-.pastille { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--onp); }
-.pastille span { position: absolute; inset: 0; background: var(--p); clip-path: var(--cookie); transition: clip-path .75s var(--spring), transform .9s var(--spring); animation: respire 3.2s ease-in-out infinite; }
+.annonce :focus-visible { outline-color: #fff; outline-offset: -3px; }
+.annonce .doux { background: #fff; color: var(--rouge); }
+.annonce-nom { animation: parasite 4.5s 2s infinite; }
+.ouverte .annonce-nom { animation: parasite 1s; }
+.pastille { position: relative; flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--rouge); }
+.pastille span { position: absolute; inset: 0; background: #fff; clip-path: var(--cookie); transition: clip-path .75s var(--spring), transform .9s var(--spring); animation: menace 1.8s 1.2s infinite; }
 .pastille b { position: relative; font-weight: 800; }
 .annonce-titre:hover .pastille span { transform: rotate(60deg); }
-.ouverte .pastille span { clip-path: var(--flower); transform: rotate(180deg); animation: none; }
+.ouverte .pastille span { clip-path: var(--burst); transform: rotate(180deg); animation: tourne 5s linear infinite; }
 .chevron { margin-left: auto; transition: transform .6s var(--fast); }
 .ouverte .chevron { transform: rotate(180deg); }
 .annonce-corps { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .45s cubic-bezier(.3, 0, .1, 1), visibility .45s; }
@@ -165,7 +171,8 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .fini .plein { padding: 0 34px; }
 
 /* Fenêtre « Comment ça marche » */
-.guide { width: min(760px, 100% - 24px); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 32px; background: var(--s); color: var(--on); overflow: auto; overscroll-behavior: contain; }
+.guide { width: min(760px, 100% - 24px); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 32px; background: var(--s); color: var(--on); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.guide::-webkit-scrollbar { display: none; } /* la fenêtre défile toujours, mais sans barre */
 /* Elle sort du bouton « Comment ça marche », en haut à droite, et y retourne. */
 .guide { opacity: 0; transform: translateY(-40px) scale(.82); transform-origin: 85% 0; transition: opacity .25s, transform .3s cubic-bezier(.4, 0, 1, 1), display .3s allow-discrete, overlay .3s allow-discrete; }
 .guide[open] { opacity: 1; transform: none; transition: opacity .25s, transform .65s var(--spring), display .65s allow-discrete, overlay .65s allow-discrete; }
@@ -211,7 +218,22 @@ header nav { display: flex; align-items: center; gap: 8px; }
 @keyframes tourne { to { transform: rotate(360deg); } }
 @keyframes monte { from { opacity: 0; transform: translateY(28px) scale(.96); } }
 @keyframes glisse { from { opacity: 0; transform: translateX(16px) scale(.5); } } /* 16px : la marge de la page, pour ne jamais déborder */
-@keyframes respire { 50% { transform: scale(1.14) rotate(30deg); } }
+/* Deux battements puis une pause, comme un cœur. Rien ne clignote plus de trois fois par seconde. */
+@keyframes coeur {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(.58 .24 25 / .6), 0 6px 24px oklch(.5 .2 25 / .3); }
+  45% { box-shadow: 0 0 0 14px oklch(.58 .24 25 / 0), 0 6px 34px oklch(.5 .2 25 / .6); }
+  46% { box-shadow: 0 0 0 0 oklch(.58 .24 25 / 0), 0 6px 34px oklch(.5 .2 25 / .6); }
+}
+@keyframes menace {
+  0%, 60%, 100% { transform: none; clip-path: var(--cookie); }
+  12% { transform: scale(1.18) rotate(14deg); clip-path: var(--burst); }
+  24% { transform: scale(.96); }
+  36% { transform: scale(1.18) rotate(-14deg); clip-path: var(--burst); }
+}
+@keyframes tremble { 0%, 14%, 100% { transform: none; } 2%, 6%, 10% { transform: translateX(-3px) rotate(-1.2deg); } 4%, 8%, 12% { transform: translateX(3px) rotate(1.2deg); } }
+@keyframes sursaut { 15% { transform: translate(-8px, 2px) rotate(-1.5deg); } 35% { transform: translate(7px, -2px) rotate(1.2deg); } 55% { transform: translate(-5px, 1px) rotate(-.7deg); } 75% { transform: translateX(3px); } }
+@keyframes gyrophare { 60%, 100% { transform: translateX(100%); } }
+@keyframes parasite { 0%, 14%, 100% { transform: none; text-shadow: none; } 3%, 9% { transform: skewX(-14deg); text-shadow: 3px 0 oklch(.85 .15 200 / .8), -3px 0 oklch(.9 .17 100 / .8); } 6%, 12% { transform: skewX(9deg); text-shadow: -2px 0 oklch(.85 .15 200 / .8), 2px 0 oklch(.9 .17 100 / .8); } }
 @keyframes eclot { from { opacity: 0; transform: rotate(-160deg) scale(.2); } }
 @keyframes secoue { 20% { transform: translateX(-14px); } 45% { transform: translateX(11px); } 70% { transform: translateX(-6px); } }
 @media (prefers-reduced-motion: reduce) {
