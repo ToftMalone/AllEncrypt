@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-version="vahuunvp2nv0mswo">
+<html lang="fr" data-version="dx8pvuynsgzf07ze">
 <head>
 <meta charset="utf-8">
 <!-- Interdit toute connexion réseau à la page. Le worker n'est pas couvert par cette balise : voir « Mise en ligne » dans le README. -->
@@ -13,14 +13,14 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/maskable-512.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="js/langues.js?v=vahuunvp2nv0mswo"></script>
+<script src="js/langues.js?v=dx8pvuynsgzf07ze"></script>
 <link rel="preload" href="fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/formes.css?v=vahuunvp2nv0mswo">
-<link rel="stylesheet" href="css/style.css?v=vahuunvp2nv0mswo">
-<script src="js/zip.js?v=vahuunvp2nv0mswo" defer></script>
-<script src="js/sortie.js?v=vahuunvp2nv0mswo" defer></script>
-<script src="js/crypto.js?v=vahuunvp2nv0mswo" defer></script>
-<script src="js/app.js?v=vahuunvp2nv0mswo" defer></script>
+<link rel="stylesheet" href="css/formes.css?v=dx8pvuynsgzf07ze">
+<link rel="stylesheet" href="css/style.css?v=dx8pvuynsgzf07ze">
+<script src="js/zip.js?v=dx8pvuynsgzf07ze" defer></script>
+<script src="js/sortie.js?v=dx8pvuynsgzf07ze" defer></script>
+<script src="js/crypto.js?v=dx8pvuynsgzf07ze" defer></script>
+<script src="js/app.js?v=dx8pvuynsgzf07ze" defer></script>
 </head>
 <body class="outil" data-etape="accueil">
 <header>
@@ -95,7 +95,7 @@ tes fichiers</h1>
 <label for="mdp" data-t="mdp">Mot de passe</label>
 <div class="saisie">
 <!-- Pas de type="password" : les navigateurs proposeraient d'enregistrer le mot de passe. Le masquage se fait en CSS (voir app.js). -->
-<input id="mdp" class="masque" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="alerte-mdp">
+<input id="mdp" class="masque" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="detecte avis alerte-mdp">
 <button type="button" id="voir" aria-label="Afficher le mot de passe" data-t-aria="voir" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="oeil-barre" d="M4 4l16 16"/></svg></button>
 </div>
 <div class="force" id="force">
@@ -152,9 +152,10 @@ tes fichiers</h1>
 <div class="rappel" id="rappel">
 <div data-t="garde">Garde bien ton mot de passe. Sans lui, personne ne pourra rouvrir ce fichier, même pas AllEncrypt.</div>
 <button type="button" class="btn doux petit" id="copier" aria-live="polite" data-t="copier">Copier le mot de passe</button>
+<div id="mdp-final" hidden></div>
 </div>
 <div class="actions">
-<button type="button" class="btn doux" data-recommencer data-t="autre">Un autre fichier</button>
+<button type="button" class="btn doux" id="autre" aria-live="polite" data-t="autre">Un autre fichier</button>
 <button type="button" class="btn plein" id="telecharger" data-t="telecharger">Télécharger</button>
 </div>
 </div>
@@ -176,6 +177,7 @@ tes fichiers</h1>
 <details name="questions"><summary data-t="q2">Comment envoyer un fichier chiffré à quelqu’un&nbsp;?</summary><p data-t="r2">Envoie le fichier .enc par le moyen que tu veux, et donne le mot de passe par un autre canal, par exemple de vive voix.</p></details>
 <details name="questions"><summary data-t="q3">Que se passe-t-il si le fichier a été modifié&nbsp;?</summary><p data-t="r3">Le déchiffrement s’arrête et le site te prévient. Tu ne récupères jamais un fichier altéré sans le savoir.</p></details>
 <details name="questions"><summary data-t="q4">Et si je chiffre plusieurs fichiers&nbsp;?</summary><p data-t="r4">AllEncrypt les réunit dans un seul fichier .enc. En le déchiffrant, tu récupères un .zip qui les contient tous.</p></details>
+</section>
 </div>
 </dialog>
 </body>

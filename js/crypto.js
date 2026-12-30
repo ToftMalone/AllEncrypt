@@ -177,7 +177,7 @@ const AllEncrypt = (() => {
    * Travail complet demandé par la page, dans le worker ou non.
    * @param {{mode: 'encrypt'|'decrypt', fichiers: {chemin: string, fichier: File}[], groupe: boolean, direct: boolean, options: object}} demande
    *   direct : le résultat est trop gros pour un Blob, suivi.sortie() dit où l'écrire
-   * @param {{progres: (p: number) => void, phase: (nom: 'groupe'|'cle'|'contenu') => void,
+   * @param {{progres: (p: number) => void, phase: (nom: 'groupe'|'cle'|'cleLente'|'contenu') => void,
    *   sortie: (infos: {nom: string, taille: number}) => Promise<object>}} suivi
    */
   async function run(sodium, { mode, fichiers, groupe, direct, options }, { progres, phase, sortie }) {
@@ -187,7 +187,8 @@ const AllEncrypt = (() => {
       debut = .3;
       source = await Zip.creer(fichiers, read, p => progres(p * debut));
     }
-    phase('cle');
+    // Sans WebAssembly (mode Isolement d'Apple), la clé demande plusieurs minutes : autant le dire.
+    phase(typeof WebAssembly === 'undefined' ? 'cleLente' : 'cle');
     // Argon2id bloque son fil d'exécution : on laisse d'abord la page s'afficher.
     await new Promise(r => setTimeout(r, 60));
     return (mode === 'encrypt' ? encrypt : decrypt)(sodium, source, options, p => {

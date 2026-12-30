@@ -43,7 +43,8 @@ Au-delà de 500 Mo, le résultat s'écrit directement sur le disque, et seul l'e
 
 - Chrome et Edge sur ordinateur demandent où enregistrer le fichier ;
 - Firefox et Chrome sur Android le téléchargent au fur et à mesure, grâce au service worker (donc en https ou sur localhost) ;
-- Safari l'écrit d'abord dans l'espace réservé au site : la limite est celle qu'il accorde aux sites.
+- Safari l'écrit d'abord dans l'espace réservé au site : la limite est celle qu'il accorde aux sites. Cette copie, en clair
+  après un déchiffrement, est effacée par « Un autre fichier », ou à la visite suivante si la page a été fermée avant.
 
 Ailleurs, par exemple en navigation privée dans Firefox, le navigateur garde le résultat en mémoire et refuse les très gros fichiers.
 

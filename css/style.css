@@ -204,13 +204,14 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .option small { display: block; color: var(--onv); font-size: 14px; line-height: 1.4; }
 .ligne { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
 label.option { cursor: pointer; }
-.bascule { appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 3px; border-radius: 16px; background: color-mix(in oklab, var(--on) 28%, var(--s2)); cursor: pointer; transition: background-color .3s; }
+.bascule { appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 5px; border-radius: 16px; background: color-mix(in oklab, var(--on) 50%, var(--s2)); cursor: pointer; transition: background-color .3s; }
 .bascule::before { content: ''; position: absolute; top: 5px; left: 5px; width: 22px; height: 22px; background: var(--s); clip-path: var(--squircle); transition: transform .45s var(--fast), clip-path .5s var(--spring); }
 .bascule:checked { background: var(--p); }
 .bascule:checked::before { background: var(--onp); transform: translateX(20px) rotate(90deg); clip-path: var(--cookie); }
 .saisie-texte { width: 100%; height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--s); color: var(--on); }
 .saisie-texte::placeholder { color: var(--onv); opacity: .75; }
 .options :focus-visible { outline-offset: -2px; }
+.options .bascule:focus-visible { outline-offset: 2px; } /* autour : dedans, l'anneau aurait la couleur du fond */
 
 /* Calcul et résultat */
 .calcul { text-align: center; }
@@ -222,6 +223,7 @@ label.option { cursor: pointer; }
 .fini h1 { font-size: 32px; line-height: 1.2; font-weight: 700; font-stretch: 110%; }
 .rappel { width: min(440px, 100%); padding: 16px 20px; border-radius: 24px; background: var(--s2); text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .rappel .petit { font-size: 15px; }
+#mdp-final { font-weight: 600; overflow-wrap: anywhere; user-select: all; }
 .fini .actions { flex-wrap: wrap; justify-content: center; }
 .fini .plein { padding: 0 34px; }
 
@@ -242,6 +244,8 @@ label.option { cursor: pointer; }
 .etapes li:nth-child(1) { --rang: 1; } .etapes li:nth-child(2) { --rang: 2; } .etapes li:nth-child(3) { --rang: 3; }
 .questions { --rang: 4; }
 :root:has(.guide[open]) { overflow: hidden; }
+/* Derrière la fenêtre, rien ne sert de bouger : chaque image obligerait à recalculer le flou. */
+:root:has(.guide[open]) :is(.annonce, .annonce *, .rotation, .scene *), :root:has(.guide[open]) .annonce::before { animation-play-state: paused !important; }
 .guide-contenu { padding: clamp(20px, 5vw, 40px); display: flex; flex-direction: column; gap: 36px; }
 .fermer { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 24px; background: var(--s2); color: var(--on); display: grid; place-items: center; position: sticky; top: 20px; z-index: 1; align-self: flex-end; margin-bottom: -84px; }
 .guide h2 { padding-right: 60px; font-size: clamp(28px, 6vw, 44px); line-height: 1.08; font-weight: 750; font-stretch: 112%; letter-spacing: -.025em; text-wrap: balance; }
@@ -274,6 +278,7 @@ label.option { cursor: pointer; }
   .outil { height: 100dvh; min-height: 0; padding-top: 8px; padding-bottom: 10px; gap: 8px; }
   .outil main { gap: clamp(8px, 2dvh, 20px); min-height: 0; justify-content: safe center; }
   .outil footer { font-size: 13px; line-height: 1.35; }
+  [data-etape="accueil"] footer { min-height: 2.7em; } /* une ou deux lignes selon la police : la page ne bouge pas quand elle arrive */
   .annonce { top: 60px; }
   .annonce-texte { font-size: clamp(13px, 2.2dvh, 15px); line-height: 1.4; gap: 6px; }
 
@@ -394,6 +399,28 @@ label.option { cursor: pointer; }
   .numero { width: 32px; font-size: 16px; }
   .questions { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .questions h3 { display: none; }
+}
+
+/* Fenêtre très basse ou zoom fort : la forme garde de quoi montrer son bouton, et la page défile. */
+@media (max-width: 600px) and (max-height: 520px) {
+  [data-etape="accueil"] main { min-height: 248px; }
+  [data-etape="accueil"] .forme { min-width: 200px; min-height: 200px; }
+  .depot { gap: 8px; padding: 0 16px; }
+  .depot h1 { font-size: 26px; white-space: pre; }
+  .depot .btn { height: 48px; padding: 0 22px; white-space: nowrap; }
+}
+@media (min-width: 601px) and (max-height: 500px) {
+  [data-etape="accueil"] main { min-height: 190px; }
+  [data-etape="accueil"] .forme { min-width: 190px; min-height: 190px; }
+}
+
+/* Contraste élevé de Windows : les couleurs de fond disparaissent, il faut des contours. */
+@media (forced-colors: active) {
+  .bascule, .curseur { appearance: auto; }
+  .bascule::before { content: none; }
+  .curseur::-webkit-slider-runnable-track, .curseur::-webkit-slider-thumb { appearance: auto; clip-path: none; margin: 0; }
+  .btn, .saisie input, .saisie button, .saisie-texte, .jauge { border: 1px solid ButtonText; }
+  .jauge div { background: Highlight; forced-color-adjust: none; }
 }
 
 /*

@@ -49,15 +49,24 @@ const Sorties = (() => {
   }
 
   /** Le service worker demande chaque morceau par « suite » : on n'envoie jamais plus vite que le disque n'écrit. */
-  function flux({ port }) {
-    let demandes = 0, arrete = false, reveil = () => {};
+  function flux({ port, ping }) {
+    let demandes = 0, arrete = false, reveil = () => {}, silences = 0;
     port.onmessage = ({ data }) => {
+      silences = 0;
       if (data === 'suite') demandes++;
       if (data === 'arret') arrete = true;
       reveil();
     };
     const tour = async () => {
-      while (!demandes && !arrete) await new Promise(r => { reveil = r; });
+      if (!demandes && !arrete) {
+        // Un service worker arrêté par le navigateur ne prévient pas : sans réponse pendant 15 s, on renonce.
+        silences = 0;
+        const veille = ping && setInterval(() => {
+          if (++silences > 4) { arrete = true; reveil(); } else port.postMessage('ping');
+        }, 3000);
+        while (!demandes && !arrete) await new Promise(r => { reveil = r; });
+        clearInterval(veille);
+      }
       if (arrete) throw erreur('arrete');
       demandes--;
     };

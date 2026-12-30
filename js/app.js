@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'vahuunvp2nv0mswo'; // inscrite par version.js
+const VERSION_SITE = 'dx8pvuynsgzf07ze'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -83,11 +83,21 @@ function taille(octets) {
   return n.toLocaleString(LANGUE, { maximumFractionDigits: i && n < 100 ? 1 : 0 }) + ' ' + unite;
 }
 
+// Ce que le système ou le navigateur ajoute au nom d'une copie : « (1) », « 2 », « -1 », « - Copie », « copy 2 »…
+const COPIE = '(?: ?\\(\\d+\\)|[ -]\\d{1,2}|(?: -)? (?:copie|copy|kopie|copia|копия|コピー|副本)(?: ?\\(\\d+\\)| \\d+)?)';
+const NOM_ENC = new RegExp(`\\.enc(?=${COPIE}?$)`, 'i');
+const NOM_COPIE = new RegExp(`^(.+)(\\.(?=[^. ()-]*[a-z])[^. ()-]+)(${COPIE})$`, 'i');
+
 function nomDeSortie(nom, chiffrer) {
   if (chiffrer) return nom + '.enc';
-  // Un second téléchargement donne « photo.jpg (1).enc », « photo.jpg 2.enc » ou « photo.jpg-1.enc »
-  // selon le navigateur : le numéro passe avant l'extension.
-  return nom.replace(/\.enc$/i, '').replace(/^(.+)(\.(?=[^. ()-]*[a-z])[^. ()-]+)( ?\(\d+\)|[ -]\d{1,2})$/i, '$1$3$2') || t('nomFichier');
+  // « photo.jpg (1).enc » et « photo.jpg.enc (1) » redeviennent « photo (1).jpg ».
+  return nom.replace(NOM_ENC, '').replace(NOM_COPIE, '$1$3$2') || t('nomFichier');
+}
+
+/** Coupe un nom trop long au milieu : la fin, avec l'extension, dit de quel type de fichier il s'agit. */
+function raccourcir(nom) {
+  const signes = [...nom];
+  return signes.length > 50 ? signes.slice(0, 30).join('') + '…' + signes.slice(-18).join('') : nom;
 }
 
 /* ---------- Annonce temporaire ---------- */
@@ -123,7 +133,7 @@ async function charger(fichiers) {
   let infos;
   try {
     // Dans un groupe, seuls les .enc valent la peine d'être vérifiés.
-    infos = await Promise.all((groupe ? fichiers.filter(f => /\.enc$/i.test(f.chemin)) : fichiers).map(f => AllEncrypt.inspect(f.fichier)));
+    infos = await Promise.all((groupe ? fichiers.filter(f => NOM_ENC.test(f.chemin)) : fichiers).map(f => AllEncrypt.inspect(f.fichier)));
   } catch {
     if (numero === lecture) erreurAccueil(t('illisible'));
     return;
@@ -137,19 +147,20 @@ async function charger(fichiers) {
   const info = groupe ? null : infos[0], chiffrer = groupe || !info.chiffre;
   const nom = groupe ? t('nomFichiers') + '.zip' : fichiers[0].chemin;
   const octets = fichiers.reduce((n, f) => n + f.fichier.size, 0);
-  const affiche = groupe ? t('fichiers', { n: fichiers.length }) : nom;
+  const affiche = groupe ? t('fichiers', { n: fichiers.length }) : nomSur(nom);
 
   for (const el of document.querySelectorAll('[data-nom]')) el.textContent = affiche;
   $('taille').textContent = taille(octets);
   $('detecte').textContent = t(chiffrer ? 'aChiffrer' : 'aDechiffrer');
   const avis = dejaChiffres && groupe ? t('dejaDansLot', { n: dejaChiffres })
-    : chiffrer && !groupe && /\.enc([ -]?\(?\d+\)?)?$/i.test(nom) ? t('encInconnu') : '';
+    : chiffrer && !groupe && NOM_ENC.test(nom) ? t('encInconnu') : '';
   $('avis').textContent = avis;
   $('avis').hidden = !avis;
   $('lancer').textContent = t(chiffrer ? 'chiffrer' : 'dechiffrer');
   $('force').hidden = $('rappel').hidden = $('options').hidden = !chiffrer;
   $('indice-texte').textContent = info?.indice || '';
   $('indice-recu').hidden = !info?.indice;
+  mdp.setAttribute('aria-describedby', `detecte avis ${info?.indice ? 'indice-recu ' : ''}alerte-mdp`);
   aller('mdp', { fichiers, groupe, nom, taille: octets, chiffrer });
   mesurer();
   viserMdp();
@@ -165,8 +176,12 @@ function recommencer() {
   tache?.annuler();
   tache = null;
   $('choisir-ou').hidden = true;
+  $('choisir-ou').onclick = null;
+  // Safari copie peut-être encore le fichier réservé vers les téléchargements : on ne le lui retire pas tout de suite.
+  const delai = reserve && etat.telecharge ? DELAI_COPIE : 0;
   oublierEnvoi();
-  if (url) URL.revokeObjectURL(url);
+  jeterReserve(delai);
+  if (url) setTimeout(URL.revokeObjectURL, delai, url);
   url = null;
   mdp.value = '';
   montrerMdp(false);
@@ -174,7 +189,11 @@ function recommencer() {
   viderOptions();
   erreurMdp(null);
   $('copier').textContent = t('copier');
+  $('mdp-final').textContent = '';
+  $('mdp-final').hidden = true;
+  $('autre').textContent = t('autre');
   aller('accueil', VIDE);
+  preparer();
   $('choisir').focus();
 }
 
@@ -197,6 +216,11 @@ function sansDoublons(fichiers) {
 }
 
 for (const b of document.querySelectorAll('[data-recommencer]')) b.addEventListener('click', recommencer);
+// Le résultat n'est pas encore téléchargé : un premier clic prévient, le second l'abandonne.
+$('autre').addEventListener('click', () => {
+  if (etat.telecharge || $('autre').textContent === t('autreSur')) recommencer();
+  else $('autre').textContent = t('autreSur');
+});
 
 // Toute la page accepte le dépôt : un fichier lâché à côté de la forme ferait sinon quitter le site.
 const aDesFichiers = ev => ev.dataTransfer?.types.includes('Files');
@@ -296,6 +320,9 @@ $('copier').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(mdp.value); }
   catch { ok = copierAncien(mdp.value); }
   $('copier').textContent = t(ok ? 'copie' : 'copieImpossible');
+  // Sans copie possible, le mot de passe doit au moins pouvoir être lu.
+  $('mdp-final').textContent = ok ? '' : mdp.value;
+  $('mdp-final').hidden = ok;
 });
 
 // navigator.clipboard n'existe qu'en https ou sur localhost.
@@ -333,13 +360,36 @@ majOptions();
 
 /* ---------- Calcul ---------- */
 
+let avance = null; // worker chargé d'avance
+
+/** Charge un worker. pret vaut false si le navigateur le refuse ou si un fichier manque. */
+function creerWorker() {
+  let worker;
+  try { worker = new Worker('js/worker.js?v=' + VERSION_SITE); } catch { return null; }
+  const pret = new Promise(resolve => {
+    worker.onmessage = () => resolve(true);
+    worker.onerror = ev => { ev.preventDefault(); worker.terminate(); resolve(false); };
+  });
+  return { worker, pret };
+}
+
+/** Prêt avant d'en avoir besoin : couper Internet une fois la page ouverte n'empêche pas de chiffrer. */
+function preparer() {
+  if (avance || !location.protocol.startsWith('http')) return;
+  const nouveau = avance = creerWorker();
+  nouveau?.pret.then(ok => { if (!ok && avance === nouveau) avance = null; });
+}
+addEventListener('load', () => setTimeout(preparer, 800));
+
 /**
  * Lance le travail dans un worker, ou dans la page si le navigateur le refuse (ouverture en file://).
  * choisirSortie : appelée pour les gros résultats, une fois le mot de passe vérifié.
  */
 function travailler(demande, choisirSortie) {
-  const phases = { groupe: t('phaseGroupe'), cle: t('phaseCle'), contenu: demande.direct ? t('phaseDirect') : '' };
-  let annule = false, worker = null;
+  const phases = { groupe: t('phaseGroupe'), cle: t('phaseCle'), cleLente: t('phaseLente'), contenu: demande.direct ? t('phaseDirect') : '' };
+  let annule = false, commence = false;
+  const pris = avance || creerWorker(), worker = pris?.worker;
+  avance = null;
   const promesse = new Promise((resolve, reject) => {
     const echouer = code => reject(Object.assign(new Error(code), { code }));
     const suivi = {
@@ -358,19 +408,18 @@ function travailler(demande, choisirSortie) {
         resolve(await AllEncrypt.run(sodium, demande, suivi));
       } catch (e) { echouer(e.code || 'inconnu'); }
     };
-    try { worker = new Worker('js/worker.js?v=' + VERSION_SITE); } catch { return dansLaPage(); }
-    let pret = false;
-    worker.onerror = ev => {
-      ev.preventDefault();
-      worker.terminate();
-      if (pret) echouer('inconnu'); else if (!annule) dansLaPage();
-    };
-    worker.onmessage = async ({ data }) => {
+    if (!pris) return dansLaPage();
+    pris.pret.then(ok => {
+      if (annule) return;
+      if (!ok) return dansLaPage();
+      commence = true;
+      worker.onerror = ev => { ev.preventDefault(); worker.terminate(); echouer('inconnu'); };
+      worker.onmessage = recevoir;
+      worker.postMessage(demande);
+    });
+    const recevoir = async ({ data }) => {
       if (annule && !data.resultat && !data.erreur) return;
-      if (data.pret) {
-        pret = true;
-        worker.postMessage(demande);
-      } else if ('progres' in data) suivi.progres(data.progres);
+      if ('progres' in data) suivi.progres(data.progres);
       else if (data.phase) suivi.phase(data.phase);
       else if (data.sortie) {
         const sortie = await choisirSortie(data.sortie);
@@ -386,8 +435,9 @@ function travailler(demande, choisirSortie) {
     annule = true;
     if (!worker) return;
     // Un gros résultat est peut-être en cours d'écriture : on laisse au worker le temps de l'abandonner proprement.
-    if (demande.direct) worker.postMessage({ annuler: true });
-    setTimeout(() => worker.terminate(), demande.direct ? 3000 : 0);
+    const ecrit = demande.direct && commence;
+    if (ecrit) worker.postMessage({ annuler: true });
+    setTimeout(() => worker.terminate(), ecrit ? 3000 : 0);
   } };
 }
 
@@ -415,10 +465,10 @@ async function choisirSortie(nom, octets) {
   }
   // Safari ne sait pas télécharger ce que fournit un service worker.
   if (!navigator.vendor.startsWith('Apple')) {
-    const port = await ouvrirEnvoi(nom, octets);
-    if (port) return { port };
+    const envoi = await ouvrirEnvoi(nom, octets);
+    if (envoi) return envoi;
   }
-  return { nom: reserve = PREFIXE_RESERVE + Date.now() };
+  return { nom: await reserver() };
 }
 
 /** Le navigateur n'ouvre sa fenêtre qu'après un clic récent : sinon, ou si elle est refermée, un bouton la rouvre. */
@@ -431,7 +481,7 @@ async function demanderFichier(nom) {
   bouton.hidden = false;
   try {
     for (;;) {
-      await new Promise(r => bouton.addEventListener('click', r, { once: true }));
+      await new Promise(r => { bouton.onclick = r; }); // une seule demande à la fois : celle d'un calcul annulé est remplacée
       try { return await showSaveFilePicker({ suggestedName: nom }); }
       catch (e) { if (e.name !== 'AbortError') return null; }
     }
@@ -439,15 +489,16 @@ async function demanderFichier(nom) {
 }
 
 let cadre = null, signal = 0;
-/** Demande au service worker de servir le résultat comme un téléchargement. Renvoie le port où l'écrire. */
+/** Demande au service worker de servir le résultat comme un téléchargement. Renvoie la sortie « flux » de sortie.js. */
 async function ouvrirEnvoi(nom, octets) {
   if (!navigator.serviceWorker) return null;
   const actif = (await Promise.race([navigator.serviceWorker.ready, attendre(4000)]))?.active;
   if (!actif) return null;
   const { port1, port2 } = new MessageChannel(), id = crypto.randomUUID();
-  const pret = new Promise(r => { port1.onmessage = () => r(true); });
+  const pret = new Promise(r => { port1.onmessage = ({ data }) => r({ port: port1, ping: !!data.ping }); });
   actif.postMessage({ telechargement: id, nom, taille: octets }, [port2]);
-  if (!await Promise.race([pret, attendre(2000)])) return null; // ancienne version du service worker
+  const envoi = await Promise.race([pret, attendre(2000)]);
+  if (!envoi) return null; // ancienne version du service worker
   port1.onmessage = null;
   oublierEnvoi();
   cadre = document.createElement('iframe');
@@ -456,27 +507,53 @@ async function ouvrirEnvoi(nom, octets) {
   document.body.append(cadre);
   // Sans nouvelles de la page, le navigateur arrêterait le service worker, et le téléchargement avec lui.
   signal = setInterval(() => actif.postMessage('actif'), 8000);
-  return port1;
+  return envoi;
 }
 
 function oublierEnvoi() {
   clearInterval(signal);
   cadre?.remove();
   cadre = null;
-  const nom = reserve;
-  reserve = '';
-  if (nom) navigator.storage.getDirectory().then(d => d.removeEntry(nom)).catch(() => {});
 }
 
-// Résultats laissés dans l'espace réservé au site par une page fermée trop tôt.
+/*
+ * Safari : le résultat attend dans l'espace réservé au site, en clair après un déchiffrement. Il ne doit pas y rester.
+ * Un verrou au nom du fichier dit qu'un onglet s'en sert encore ; il tombe tout seul quand l'onglet se ferme.
+ */
 const PREFIXE_RESERVE = 'resultat-';
-let reserve = '';
-(async () => {
+const DELAI_COPIE = 600000; // dix minutes, le temps que le navigateur finisse de copier un très gros fichier
+let reserve = null;
+
+async function reserver() {
+  jeterReserve();
+  const nom = PREFIXE_RESERVE + Date.now();
+  let liberer;
+  if (navigator.locks) await new Promise(pris => {
+    navigator.locks.request(nom, () => new Promise(r => { liberer = r; pris(); })).catch(pris);
+  });
+  reserve = { nom, liberer };
+  return nom;
+}
+
+function jeterReserve(delai = 0) {
+  if (!reserve) return;
+  const { nom, liberer } = reserve;
+  reserve = null;
+  setTimeout(() => navigator.storage.getDirectory().then(d => d.removeEntry(nom)).catch(() => {}).finally(() => liberer?.()), delai);
+}
+
+/** Efface ce qu'une page fermée a laissé. */
+async function menage() {
   const dossier = await navigator.storage?.getDirectory?.();
-  for await (const nom of dossier?.keys() ?? []) {
-    if (nom.startsWith(PREFIXE_RESERVE) && Date.now() - nom.slice(PREFIXE_RESERVE.length) > 86400000) await dossier.removeEntry(nom);
+  for await (const [nom, fichier] of dossier?.entries() ?? []) {
+    if (!nom.startsWith(PREFIXE_RESERVE)) continue;
+    const age = Date.now() - (await fichier.getFile()).lastModified;
+    if (!navigator.locks) { if (age > 86400000) await dossier.removeEntry(nom); }
+    else if (age > DELAI_COPIE) await navigator.locks.request(nom, { ifAvailable: true }, verrou => verrou && dossier.removeEntry(nom));
   }
-})().catch(() => {});
+}
+menage().catch(() => {});
+setTimeout(() => menage().catch(() => {}), DELAI_COPIE + 1000);
 
 $('formulaire').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -495,7 +572,7 @@ $('formulaire').addEventListener('submit', async ev => {
   $('titre-calcul').focus();
 
   const nomAleatoire = cache ? nomAuHasard() : '';
-  const nomFinal = nomCache => nomAleatoire || (nomCache ? nomSur(nomCache) : nomDeSortie(nom, chiffrer));
+  const nomFinal = nomCache => nomAleatoire || (chiffrer ? nomDeSortie(nom, true) : nomSur(nomCache || nomDeSortie(nom, false)));
   const direct = etat.taille > GROS;
   let sortie = {};
 
@@ -510,7 +587,8 @@ $('formulaire').addEventListener('submit', async ev => {
     const nomSortie = sortie.fichier?.name || nomFinal(nomCache);
     $('titre-fini').textContent = t(!chiffrer ? 'finiDechiffre' : groupe ? 'finiChiffres' : 'finiChiffre');
     // Sans Blob, le fichier est déjà sur le disque : il n'y a plus rien à télécharger.
-    $('nom-sortie').textContent = blob ? nomSortie : t(sortie.fichier ? 'enregistre' : 'telecharge', { nom: nomSortie });
+    const court = raccourcir(nomSortie);
+    $('nom-sortie').textContent = blob ? court : t(sortie.fichier ? 'enregistre' : 'telecharge', { nom: court });
     $('telecharger').hidden = !blob;
     aller('fini', { nomSortie, telecharge: !blob });
     $('titre-fini').focus();
@@ -527,9 +605,12 @@ function nomAuHasard() {
   return t('nomFichier') + '-' + Array.from(crypto.getRandomValues(new Uint8Array(3)), o => o.toString(16).padStart(2, '0')).join('') + '.enc';
 }
 
-/** Le nom caché vient du fichier reçu : on retire les chemins et les caractères invisibles, qui pourraient tromper. */
+/**
+ * Le nom d'un fichier reçu peut tromper : on retire les chemins et les caractères invisibles, qui font passer un .exe pour un .jpg.
+ * Deux sont gardés, utiles aux emojis composés et au persan.
+ */
 function nomSur(nom) {
-  return nom.split(/[\\/]/).pop().replace(/[\p{Cc}\p{Cf}]/gu, '').trim() || t('nomFichier');
+  return nom.split(/[\\/]/).pop().replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}]/gu, '').trim() || t('nomFichier');
 }
 
 $('telecharger').addEventListener('click', () => {
@@ -538,6 +619,7 @@ $('telecharger').addEventListener('click', () => {
   a.download = etat.nomSortie;
   a.click();
   etat.telecharge = true;
+  $('autre').textContent = t('autre');
 });
 
 // Quitter la page fait perdre le calcul en cours, ou un résultat pas encore téléchargé.

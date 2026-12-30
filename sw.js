@@ -1,7 +1,7 @@
 'use strict';
 // Rend le site utilisable hors ligne. Le réseau passe toujours en premier, pour qu'une correction
-// de sécurité arrive dès la visite suivante ; la copie locale ne sert que sans connexion.
-const VERSION_SITE = 'vahuunvp2nv0mswo'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
+// de sécurité arrive dès la visite suivante ; la copie locale ne sert que sans connexion, ou si le réseau ne répond pas.
+const VERSION_SITE = 'dx8pvuynsgzf07ze'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
 const CACHE = 'allencrypt';
 const FICHIERS = [
   './', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
@@ -18,6 +18,10 @@ self.addEventListener('install', ev => {
   ev.waitUntil((async () => {
     const reponses = await Promise.all(FICHIERS.map(f => fetch(`${f}?v=${VERSION_SITE}`, { cache: 'no-cache' })));
     if (!reponses.every(r => r.ok)) throw new Error('copie locale incomplète');
+    // Pendant une mise en ligne, le serveur peut encore donner d'anciens fichiers : on réessaiera à la prochaine visite.
+    for (const f of ['./', 'js/app.js']) {
+      if (!(await reponses[FICHIERS.indexOf(f)].clone().text()).includes(VERSION_SITE)) throw new Error('versions différentes');
+    }
     const cache = await caches.open(CACHE);
     await Promise.all(FICHIERS.map((f, i) => cache.put(f, reponses[i])));
   })());
@@ -33,17 +37,22 @@ self.addEventListener('fetch', ev => {
   if (FICHIERS.includes(fichier) || AU_BESOIN.includes(fichier)) ev.respondWith(repondre(ev, fichier));
 });
 
+let muet = 0; // dernière fois que le réseau n'a pas répondu à temps
 async function repondre(ev, fichier) {
+  const reseau = fetch(ev.request, { cache: 'no-cache' });
   const cache = await caches.open(CACHE);
-  try {
-    const reponse = await fetch(ev.request, { cache: 'no-cache' });
-    if (reponse.ok) ev.waitUntil(cache.put(fichier, reponse.clone()));
-    return reponse;
-  } catch (e) {
-    const copie = await cache.match(fichier);
-    if (copie) return copie;
-    throw e;
+  // La page, js/ et css/ vont ensemble : seule l'installation les remplace, tous à la fois.
+  if (!/^(\.\/|js\/|css\/)/.test(fichier)) {
+    ev.waitUntil(reseau.then(r => { if (r.ok) return cache.put(fichier, r.clone()); }).catch(() => {}));
   }
+  const copie = await cache.match(fichier);
+  if (!copie) return reseau;
+  // Une fois le réseau reconnu muet, on ne refait pas attendre pour chaque fichier.
+  const delai = Date.now() - muet < 30000 ? 200 : 4000;
+  const patience = new Promise(r => setTimeout(r, delai, null));
+  const reponse = await Promise.race([reseau, patience]).catch(() => copie);
+  if (!reponse) muet = Date.now();
+  return reponse || copie;
 }
 
 /*
@@ -55,7 +64,7 @@ const envois = new Map();
 self.addEventListener('message', ({ data, ports: [port] }) => {
   if (!data?.telechargement || !port) return; // simple signal, pour que le navigateur ne nous endorme pas
   envois.set(data.telechargement, { ...data, port });
-  port.postMessage('pret');
+  port.postMessage({ ping: true }); // prêt, et capable de répondre à « ping »
 });
 
 function servir(id) {
@@ -67,6 +76,7 @@ function servir(id) {
   const corps = new ReadableStream({
     start(flux) {
       port.onmessage = ({ data }) => {
+        if (data === 'ping') return port.postMessage('pong');
         if (data === 'fin') flux.close();
         else if (data === 'erreur') flux.error(new Error('interrompu'));
         else flux.enqueue(data);
