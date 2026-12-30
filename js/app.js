@@ -75,6 +75,19 @@ function nomDeSortie(nom, chiffrer) {
   return nom.replace(/\.enc$/i, '').replace(/^(.+)(\.(?=[^. ()-]*[a-z])[^. ()-]+)( ?\(\d+\)|[ -]\d{1,2})$/i, '$1$3$2') || 'fichier';
 }
 
+/* ---------- Annonce temporaire ---------- */
+
+const annonce = $('annonce');
+if (annonce) {
+  const CLE = 'annonce-nsa-2026-12'; // à changer pour une nouvelle annonce, sinon elle resterait masquée
+  try { if (localStorage.getItem(CLE)) annonce.remove(); } catch { /* stockage bloqué : on l'affiche */ }
+  $('fermer-annonce')?.addEventListener('click', () => {
+    try { localStorage.setItem(CLE, 'vue'); } catch { /* elle reviendra à la prochaine visite */ }
+    annonce.remove();
+    $('choisir').focus();
+  });
+}
+
 /* ---------- Choix du fichier ---------- */
 
 let lecture = 0;
