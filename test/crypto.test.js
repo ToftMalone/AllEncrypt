@@ -12,7 +12,7 @@ Module._resolveFilename = function (name, ...rest) {
   return name === 'libsodium-sumo' ? path.join(vendor, 'libsodium-sumo.js') : resolve.call(this, name, ...rest);
 };
 const sodium = require(path.join(vendor, 'libsodium-wrappers.js'));
-const { NIVEAUX, inspect, encrypt, decrypt } = require('../js/crypto.js');
+const { inspect, encrypt, decrypt } = require('../js/crypto.js');
 const Zip = require('../js/zip.js');
 
 const MIB = 1024 * 1024, OVERHEAD = 17;
@@ -95,14 +95,6 @@ test('fichier-clé : il faut les deux', async () => {
   await rejects(dechiffrer(new Blob([force])), 'motdepasse');
 });
 
-for (const niveau of NIVEAUX.keys()) {
-  test(`résistance ${niveau}`, async () => {
-    const enc = await chiffrer('x', { niveau });
-    assert.equal((await inspect(enc)).niveau, niveau);
-    assert.equal((await bytes((await dechiffrer(enc)).blob)).toString(), 'x');
-  });
-}
-
 test('toute altération est détectée', async () => {
   const good = await bytes(await chiffrer(random(3 * MIB + 5)));
   const step = MIB + OVERHEAD;
@@ -110,8 +102,7 @@ test('toute altération est détectée', async () => {
   const cut = n => new Blob([good.subarray(0, n)]);
 
   await rejects(dechiffrer(flip(30)), 'motdepasse'); // sel : indiscernable d'une mauvaise clé
-  await rejects(dechiffrer(flip(11)), 'motdepasse'); // résistance
-  await rejects(dechiffrer(flip(11, 128)), 'altere');
+  await rejects(dechiffrer(flip(11)), 'altere'); // octet réservé
   await rejects(dechiffrer(flip(18, 128)), 'altere'); // longueur privée démesurée
   await rejects(dechiffrer(flip(10, 128)), 'version');
   await rejects(dechiffrer(flip(DATA + 100)), 'altere');

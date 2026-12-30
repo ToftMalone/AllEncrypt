@@ -7,7 +7,7 @@
  *
  *   signature   10 octets   "ALLENCRYPT"
  *   version      1 octet    2
- *   résistance   1 octet    indice dans NIVEAUX (coût d'Argon2id)
+ *   réservé      1 octet    0
  *   options      1 octet    bit 0 : un fichier-clé est nécessaire
  *   L            2 octets   longueur de l'indice
  *   M            4 octets   longueur des informations privées, une fois en clair
@@ -18,7 +18,7 @@
  *                           authentifie aussi tout ce qui précède
  *   morceaux    1 Mio + 17 octets chacun, le dernier pouvant être plus court
  *
- * La version 1, toujours lisible, n'a ni résistance (niveau 0), ni options, ni L, M et indice :
+ * La version 1, toujours lisible, n'a ni octet réservé, ni options, ni L, M et indice :
  * le sel suit la version, et la partie privée est vide.
  *
  * La partie privée distingue un mauvais mot de passe d'un fichier abîmé : si elle ne passe pas,
@@ -36,15 +36,8 @@ const AllEncrypt = (() => {
   const CHUNK = 1024 * 1024;
   const INDICE_MAX = 1024, PRIVE_MAX = 65536, BOURRAGE = 256;
   const MIO = 1024 * 1024;
-  // La page n'utilise que le niveau 0. Les autres servent à ouvrir les fichiers créés quand on pouvait le choisir.
-  // L'indice du niveau est écrit dans les fichiers : on peut en ajouter à la fin, jamais en changer un.
-  // 256 Mio au plus, pour qu'un téléphone puisse ouvrir le fichier.
-  const NIVEAUX = [
-    { passes: 3, memoire: 128 * MIO },
-    { passes: 6, memoire: 256 * MIO },
-    { passes: 12, memoire: 256 * MIO },
-    { passes: 24, memoire: 256 * MIO }
-  ];
+  // Coût d'Argon2id. Le changer impose une nouvelle version du format.
+  const PASSES = 3, MEMOIRE = 128 * MIO;
 
   class CryptoError extends Error {
     /** @param {'motdepasse'|'altere'|'version'|'lecture'|'memoire'|'taille'|'cle'} code */
@@ -62,15 +55,14 @@ const AllEncrypt = (() => {
   async function inspect(file) {
     const start = await read(file, 0, FIXE + INDICE_MAX);
     if (!hasSignature(start)) return { chiffre: false };
-    const info = { chiffre: true, version: start[SIGNATURE.length], niveau: 0, fichierCle: false, indice: '', prive: 0, fixe: SIGNATURE.length + 1 };
+    const info = { chiffre: true, version: start[SIGNATURE.length], fichierCle: false, indice: '', prive: 0, fixe: SIGNATURE.length + 1 };
     if (info.version !== 2 || start.length < FIXE) return info;
     const vue = new DataView(start.buffer), base = SIGNATURE.length + 1;
     const longueur = vue.getUint16(base + 2, true);
-    info.niveau = start[base];
     info.fichierCle = (start[base + 1] & 1) === 1;
     info.prive = vue.getUint32(base + 4, true);
     info.fixe = FIXE + longueur;
-    info.valide = info.niveau < NIVEAUX.length && start[base + 1] <= 1 && longueur <= INDICE_MAX && info.prive <= PRIVE_MAX;
+    info.valide = start[base] === 0 && start[base + 1] <= 1 && longueur <= INDICE_MAX && info.prive <= PRIVE_MAX;
     if (info.valide) info.indice = new TextDecoder().decode(start.subarray(FIXE, FIXE + longueur));
     return info;
   }
@@ -85,15 +77,14 @@ const AllEncrypt = (() => {
     return sodium.crypto_generichash_final(state, 32);
   }
 
-  async function deriveKey(sodium, password, salt, niveau, keyFile) {
+  async function deriveKey(sodium, password, salt, keyFile) {
     const empreinte = keyFile ? await hashFile(sodium, keyFile) : null;
     // NFC : « é » s'écrit de deux façons en Unicode selon le système, la clé doit être la même.
     const bytes = new TextEncoder().encode(password.normalize('NFC'));
-    const { passes, memoire } = NIVEAUX[niveau];
     let key;
     try {
       key = sodium.crypto_pwhash(sodium.crypto_secretstream_xchacha20poly1305_KEYBYTES, bytes, salt,
-        passes, memoire, sodium.crypto_pwhash_ALG_ARGON2ID13);
+        PASSES, MEMOIRE, sodium.crypto_pwhash_ALG_ARGON2ID13);
     } catch { throw new CryptoError('memoire'); }
     return empreinte ? sodium.crypto_generichash(32, key, empreinte) : key;
   }
@@ -126,15 +117,15 @@ const AllEncrypt = (() => {
   }
 
   /**
-   * @param {{motDePasse: string, niveau?: number, fichierCle?: File, indice?: string, nom?: string}} options
+   * @param {{motDePasse: string, fichierCle?: File, indice?: string, nom?: string}} options
    *   nom : nom d'origine à enregistrer, chiffré, dans le fichier
    */
-  async function encrypt(sodium, file, { motDePasse, niveau = 0, fichierCle = null, indice = '', nom = '' }, onProgress = () => {}) {
+  async function encrypt(sodium, file, { motDePasse, fichierCle = null, indice = '', nom = '' }, onProgress = () => {}) {
     const salt = sodium.randombytes_buf(SALT);
     const hint = new TextEncoder().encode(indice);
     if (hint.length > INDICE_MAX) throw new RangeError('indice trop long');
     const prive = encodePrivate(nom);
-    const key = await deriveKey(sodium, motDePasse, salt, niveau, fichierCle);
+    const key = await deriveKey(sodium, motDePasse, salt, fichierCle);
     const { state, header } = sodium.crypto_secretstream_xchacha20poly1305_init_push(key);
     sodium.memzero(key);
     const push = (bytes, ad, tag) => sodium.crypto_secretstream_xchacha20poly1305_push(state, bytes, ad, tag);
@@ -145,7 +136,6 @@ const AllEncrypt = (() => {
     const vue = new DataView(prefix.buffer), base = SIGNATURE.length;
     prefix.set(SIGNATURE);
     prefix[base] = VERSION;
-    prefix[base + 1] = niveau;
     prefix[base + 2] = fichierCle ? 1 : 0;
     vue.setUint16(base + 3, hint.length, true);
     vue.setUint32(base + 5, prive.length, true);
@@ -177,7 +167,7 @@ const AllEncrypt = (() => {
 
     const prefix = await read(file, 0, taillePrefixe);
     const salt = prefix.slice(info.fixe, info.fixe + SALT);
-    const key = await deriveKey(sodium, motDePasse, salt, info.niveau, info.fichierCle ? fichierCle : null);
+    const key = await deriveKey(sodium, motDePasse, salt, info.fichierCle ? fichierCle : null);
     const state = sodium.crypto_secretstream_xchacha20poly1305_init_pull(prefix.slice(taillePrefixe - HEADER), key);
     sodium.memzero(key);
     const pull = (bytes, ad) => sodium.crypto_secretstream_xchacha20poly1305_pull(state, bytes, ad);
@@ -223,7 +213,7 @@ const AllEncrypt = (() => {
     });
   }
 
-  return { NIVEAUX, INDICE_MAX, inspect, encrypt, decrypt, run };
+  return { inspect, encrypt, decrypt, run };
 })();
 
 if (typeof module === 'object') module.exports = AllEncrypt;
