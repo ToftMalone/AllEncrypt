@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'vd2iyif6wukkswvu'; // inscrite par version.js
+const VERSION_SITE = 'zg2l5m1rjsnx8kii'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -241,7 +241,7 @@ function longueurUtile(mot) {
 // 64 signes, donc exactement 6 bits chacun. Sans I, l, 1, O ni 0, trop faciles à confondre en recopiant.
 const SIGNES = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#%+=?@';
 const BITS_PAR_SIGNE = 6;
-const BITS_FORT = 55;
+const BITS_MOYEN = 60, BITS_FORT = 100;
 
 /** Estime, prudemment, les bits d'un mot de passe tapé à la main : un humain choisit rarement au hasard. */
 function estimerBits(mot) {
@@ -262,7 +262,7 @@ function mesurer() {
   const bits = genere ? genere.length * BITS_PAR_SIGNE : estimerBits(mdp.value);
   const score = Math.min(1, bits / BITS_FORT);
   $('jauge').style.width = score * 100 + '%';
-  const niveau = !mdp.value ? '' : score < .45 ? t('faible') : score < .85 ? t('moyen') : t('fort');
+  const niveau = !mdp.value ? '' : bits < BITS_MOYEN ? t('faible') : bits < BITS_FORT ? t('moyen') : t('fort');
   if ($('niveau').textContent !== niveau) $('niveau').textContent = niveau; // annoncé seulement s'il change
   $('bits').textContent = !mdp.value ? '' : (genere ? '' : '≈ ') + t('bits', { n: bits });
   $('reglage').hidden = !etat.chiffrer || (!!mdp.value && !genere); // un mot de passe tapé à la main ne se règle pas
