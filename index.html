@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Aucune connexion réseau autorisée depuis la page : ni fichier ni mot de passe ne peuvent en sortir. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AllEncrypt, chiffre n'importe quel fichier</title>
+<meta name="description" content="Chiffre et déchiffre tes fichiers avec un mot de passe, directement dans ton navigateur. Aucun fichier n'est envoyé.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/formes.css">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+<script src="js/crypto.js" defer></script>
+<script src="js/mots.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body class="outil" data-etape="accueil">
+<header>
+<div class="logo">AllEncrypt</div>
+<nav>
+<a class="lien" href="comment-ca-marche.html">Comment ça marche</a>
+<button type="button" class="theme" id="theme" aria-label="Changer de thème clair ou sombre">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+</button>
+</nav>
+</header>
+
+<main>
+<noscript><p class="alerte accueil">AllEncrypt chiffre tes fichiers avec JavaScript, directement dans ton navigateur. Active-le pour utiliser le site.</p></noscript>
+
+<div class="forme">
+<div class="rotation"><div class="contour"></div></div>
+<div class="depot entre" data-pour="accueil">
+<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></svg>
+<h1 id="titre-depot">Dépose un fichier</h1>
+<button type="button" class="btn plein" id="choisir">Choisir un fichier</button>
+<input type="file" id="selecteur" hidden>
+</div>
+<svg class="entre" data-pour="mdp" hidden width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/></svg>
+<div class="pct" id="pct" data-pour="calcul" hidden role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0%</div>
+<svg class="entre" data-pour="fini" hidden width="92" height="92" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>
+</div>
+
+<p class="alerte accueil entre" id="alerte-accueil" role="alert" hidden></p>
+
+<form class="formulaire entre-lent" id="formulaire" data-pour="mdp" hidden>
+<div class="fichier">
+<h1 class="nom" data-nom></h1>
+<div class="discret" id="taille"></div>
+<div class="detecte" id="detecte" role="status"></div>
+</div>
+<div class="champ">
+<label for="mdp">Mot de passe</label>
+<div class="saisie">
+<input id="mdp" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="alerte-mdp">
+<button type="button" id="voir" aria-label="Afficher le mot de passe" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="oeil-barre" d="M4 4l16 16"/></svg></button>
+</div>
+<div class="alerte entre" id="alerte-mdp" role="alert" hidden><strong></strong> <span></span></div>
+<div class="force" id="force">
+<div class="jauge"><div id="jauge"></div></div>
+<span id="niveau"></span>
+<button type="button" class="btn doux petit" id="generer">Générer</button>
+</div>
+</div>
+<div class="actions">
+<button type="button" class="btn doux" data-recommencer>Annuler</button>
+<button type="submit" class="btn plein" id="lancer" disabled>Chiffrer</button>
+</div>
+</form>
+
+<div class="calcul entre-lent" data-pour="calcul" hidden>
+<h1 id="titre-calcul" tabindex="-1"></h1>
+<div class="discret" data-nom></div>
+<button type="button" class="btn doux" data-recommencer>Annuler</button>
+</div>
+
+<div class="fini entre-lent" data-pour="fini" hidden>
+<div>
+<h1 id="titre-fini" tabindex="-1"></h1>
+<div class="discret" id="nom-sortie"></div>
+</div>
+<div class="rappel" id="rappel">
+<div>Garde bien ton mot de passe. Sans lui, personne ne pourra rouvrir ce fichier, même pas AllEncrypt.</div>
+<button type="button" class="btn doux petit" id="copier" aria-live="polite">Copier le mot de passe</button>
+</div>
+<div class="actions">
+<button type="button" class="btn doux" data-recommencer>Un autre fichier</button>
+<button type="button" class="btn plein" id="telecharger">Télécharger</button>
+</div>
+</div>
+</main>
+
+<footer>Tout se passe dans ton navigateur. Aucun fichier n'est envoyé.</footer>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Aucune connexion réseau autorisée depuis la page : ni fichier ni mot de passe ne peuvent en sortir. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Comment ça marche, AllEncrypt</title>
+<meta name="description" content="Comment AllEncrypt chiffre tes fichiers sans qu'ils quittent ton appareil.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/formes.css">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/theme.js"></script>
+</head>
+<body class="guide">
+<header>
+<a class="logo" href="index.html">AllEncrypt</a>
+<button type="button" class="theme" id="theme" aria-label="Changer de thème clair ou sombre">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+</button>
+</header>
+<main>
+<h1>Ton fichier ne quitte jamais ton appareil</h1>
+<ol class="etapes">
+<li><div class="numero n1" aria-hidden="true">1</div><div><h2>Le site reconnaît ton fichier</h2><p>Un fichier chiffré par AllEncrypt commence par une signature. Si elle est là, le site déchiffre. Sinon, il chiffre.</p></div></li>
+<li><div class="numero n2" aria-hidden="true">2</div><div><h2>Ton mot de passe devient une clé</h2><p>Argon2id le transforme en clé de chiffrement. Le calcul est volontairement lourd, pour ralentir quelqu’un qui essaierait des milliers de mots de passe.</p></div></li>
+<li><div class="numero n3" aria-hidden="true">3</div><div><h2>Le fichier est chiffré morceau par morceau</h2><p>XChaCha20-Poly1305 rend le contenu illisible et repère la moindre modification. Le résultat est un fichier .enc, que tu gardes ou que tu envoies où tu veux.</p></div></li>
+</ol>
+<section class="questions">
+<h2>Bon à savoir</h2>
+<details open><summary>Et si j’oublie mon mot de passe ?</summary><p>Le fichier est perdu. AllEncrypt ne connaît pas ton mot de passe et ne peut pas le réinitialiser.</p></details>
+<details><summary>Comment envoyer un fichier chiffré à quelqu’un ?</summary><p>Envoie le fichier .enc par le moyen que tu veux, et donne le mot de passe par un autre canal, par exemple de vive voix.</p></details>
+<details><summary>Que se passe-t-il si le fichier a été modifié ?</summary><p>Le déchiffrement s’arrête et le site te prévient. Tu ne récupères jamais un fichier altéré sans le savoir.</p></details>
+</section>
+<a class="cta" href="index.html">Déposer un fichier</a>
+</main>
+</body>
+</html>
