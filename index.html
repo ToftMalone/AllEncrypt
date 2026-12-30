@@ -8,13 +8,13 @@
 <meta name="referrer" content="no-referrer">
 <title>AllEncrypt, chiffre n'importe quel fichier</title>
 <meta name="description" content="Chiffre et déchiffre tes fichiers avec un mot de passe, directement dans ton navigateur. Aucun fichier n'est envoyé.">
-<meta name="theme-color" content="#f7fcf7">
+<meta name="theme-color" content="#f7fcf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0f0a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/maskable-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/formes.css">
 <link rel="stylesheet" href="css/style.css">
-<script src="js/theme.js"></script>
 <script src="js/crypto.js" defer></script>
 <script src="js/mots.js" defer></script>
 <script src="js/app.js" defer></script>
@@ -24,9 +24,6 @@
 <div class="logo">AllEncrypt</div>
 <nav>
 <button type="button" class="lien" id="ouvrir-guide" aria-haspopup="dialog">Comment ça marche</button>
-<button type="button" class="theme" id="theme" aria-label="Changer de thème clair ou sombre">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
-</button>
 </nav>
 </header>
 
@@ -115,7 +112,7 @@ Alerte de la NSA
 <footer>Tout se passe dans ton navigateur. Aucun fichier n'est envoyé.</footer>
 <dialog class="guide" id="guide" aria-labelledby="titre-guide">
 <div class="guide-contenu">
-<button type="button" class="theme fermer" data-fermer-guide aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<button type="button" class="fermer" data-fermer-guide aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 <h2 id="titre-guide">Ton fichier ne quitte jamais ton appareil</h2>
 <ol class="etapes">
 <li><div class="numero n1" aria-hidden="true">1</div><div><h3>Le site reconnaît ton fichier</h3><p>Un fichier chiffré par AllEncrypt commence par une signature. Si elle est là, le site déchiffre. Sinon, il chiffre.</p></div></li>

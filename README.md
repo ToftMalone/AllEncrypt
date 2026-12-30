@@ -38,7 +38,6 @@ node --test
 | `js/crypto.js` | le chiffrement et la description du format `.enc` |
 | `js/worker.js` | exécute `crypto.js` hors de la page |
 | `js/mots.js` | les 2048 mots du générateur |
-| `js/theme.js` | le thème clair ou sombre, qui suit le système |
 | `manifest.webmanifest`, `sw.js`, `icons/` | l'installation et l'usage hors ligne |
 | `css/style.css`, `css/formes.css` | le style (teinte dans `--h`) et les formes |
 | `vendor/libsodium` | libsodium.js 0.9.0 (licence ISC), non modifié |

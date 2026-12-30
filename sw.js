@@ -5,7 +5,7 @@ const CACHE = 'allencrypt';
 const FICHIERS = [
   './', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'css/formes.css', 'css/style.css', 'fonts/roboto-flex-latin.woff2',
-  'js/theme.js', 'js/crypto.js', 'js/mots.js', 'js/app.js', 'js/worker.js',
+  'js/crypto.js', 'js/mots.js', 'js/app.js', 'js/worker.js',
   'vendor/libsodium/libsodium-sumo.js', 'vendor/libsodium/libsodium-wrappers.js'
 ];
 
