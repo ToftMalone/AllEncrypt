@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "AllEncrypt",
+  "short_name": "AllEncrypt",
+  "description": "Chiffre et déchiffre tes fichiers avec un mot de passe, sans les envoyer nulle part.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7fcf7",
+  "theme_color": "#f7fcf7",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -88,6 +88,15 @@ if (annonce) {
   });
 }
 
+/* ---------- Fenêtre « Comment ça marche » ---------- */
+
+const guide = $('guide');
+$('ouvrir-guide').addEventListener('click', () => { guide.showModal(); guide.scrollTop = 0; });
+guide.addEventListener('click', ev => {
+  // Le contenu remplit la fenêtre : un clic reçu par <dialog> lui-même vient donc du fond.
+  if (ev.target === guide || ev.target.closest('[data-fermer-guide]')) guide.close();
+});
+
 /* ---------- Choix du fichier ---------- */
 
 let lecture = 0;
@@ -145,7 +154,7 @@ const aDesFichiers = ev => ev.dataTransfer?.types.includes('Files');
 addEventListener('dragover', ev => {
   if (!aDesFichiers(ev)) return;
   ev.preventDefault();
-  const libre = etat.etape === 'accueil';
+  const libre = etat.etape === 'accueil' && !guide.open;
   ev.dataTransfer.dropEffect = libre ? 'copy' : 'none';
   if (libre && !document.body.classList.contains('survol')) survoler(true);
 });
@@ -154,7 +163,7 @@ addEventListener('drop', ev => {
   if (!aDesFichiers(ev)) return;
   ev.preventDefault();
   survoler(false);
-  if (etat.etape !== 'accueil') return;
+  if (etat.etape !== 'accueil' || guide.open) return;
   const { files, items } = ev.dataTransfer;
   if (files.length > 1) return erreurAccueil('Un seul fichier à la fois. Pour en chiffrer plusieurs, regroupe-les dans un .zip.');
   if (items[0]?.webkitGetAsEntry?.()?.isDirectory) return erreurAccueil('Un dossier ne peut pas être chiffré tel quel. Compresse-le en .zip d\'abord.');
@@ -317,3 +326,6 @@ $('telecharger').addEventListener('click', () => {
 addEventListener('beforeunload', ev => {
   if (etat.etape === 'calcul' || (etat.etape === 'fini' && !etat.telecharge)) ev.preventDefault();
 });
+
+// Permet d'installer le site et de s'en servir hors ligne. Impossible en file://.
+if (location.protocol.startsWith('http')) navigator.serviceWorker?.register('sw.js').catch(() => {});

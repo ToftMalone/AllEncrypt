@@ -3,12 +3,15 @@
 <head>
 <meta charset="utf-8">
 <!-- Interdit toute connexion réseau à la page. Le worker n'est pas couvert par cette balise : voir « Mise en ligne » dans le README. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>AllEncrypt, chiffre n'importe quel fichier</title>
 <meta name="description" content="Chiffre et déchiffre tes fichiers avec un mot de passe, directement dans ton navigateur. Aucun fichier n'est envoyé.">
+<meta name="theme-color" content="#f7fcf7">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/maskable-512.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/formes.css">
 <link rel="stylesheet" href="css/style.css">
 <script src="js/theme.js"></script>
@@ -20,7 +23,7 @@
 <header>
 <div class="logo">AllEncrypt</div>
 <nav>
-<a class="lien" href="comment-ca-marche.html">Comment ça marche</a>
+<button type="button" class="lien" id="ouvrir-guide" aria-haspopup="dialog">Comment ça marche</button>
 <button type="button" class="theme" id="theme" aria-label="Changer de thème clair ou sombre">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
 </button>
@@ -28,14 +31,22 @@
 </header>
 
 <!-- Annonce temporaire (décembre 2026). Pour la retirer, supprime ce bloc : le reste du site n'en dépend pas. -->
-<aside class="annonce entre" id="annonce" data-pour="accueil" aria-labelledby="titre-annonce">
-<h2 id="titre-annonce">Et l'alerte de la NSA sur le chiffrement ?</h2>
+<aside class="annonce entre" id="annonce" data-pour="accueil" aria-label="Annonce">
+<details>
+<summary>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>
+Alerte de la NSA
+<svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+</summary>
+<div class="annonce-texte">
 <p>Début décembre, les autorités américaines ont signalé des faiblesses dans certains chiffrements, sans dire lesquels. Leurs recommandations visent surtout les clés publiques.</p>
 <p><strong>AllEncrypt n'utilise ni RSA, ni courbes elliptiques.</strong> Il chiffre à partir de ton mot de passe, avec Argon2id et XChaCha20-Poly1305. À notre connaissance, rien de publié ne les remet en cause au 30 décembre 2026.</p>
 <div class="actions">
 <a class="lien" href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities" target="_blank" rel="noopener">Lire le communiqué (en anglais)</a>
 <button type="button" class="btn doux petit" id="fermer-annonce">J'ai compris</button>
 </div>
+</div>
+</details>
 </aside>
 
 <main>
@@ -105,5 +116,22 @@
 </main>
 
 <footer>Tout se passe dans ton navigateur. Aucun fichier n'est envoyé.</footer>
+<dialog class="guide" id="guide" aria-labelledby="titre-guide">
+<div class="guide-contenu">
+<button type="button" class="theme fermer" data-fermer-guide aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<h2 id="titre-guide">Ton fichier ne quitte jamais ton appareil</h2>
+<ol class="etapes">
+<li><div class="numero n1" aria-hidden="true">1</div><div><h3>Le site reconnaît ton fichier</h3><p>Un fichier chiffré par AllEncrypt commence par une signature. Si elle est là, le site déchiffre. Sinon, il chiffre.</p></div></li>
+<li><div class="numero n2" aria-hidden="true">2</div><div><h3>Ton mot de passe devient une clé</h3><p>Argon2id le transforme en clé de chiffrement. Le calcul est volontairement lourd, pour ralentir quelqu’un qui essaierait des milliers de mots de passe.</p></div></li>
+<li><div class="numero n3" aria-hidden="true">3</div><div><h3>Le fichier est chiffré morceau par morceau</h3><p>XChaCha20-Poly1305 rend le contenu illisible et repère la moindre modification. Le résultat est un fichier .enc, que tu gardes ou que tu envoies où tu veux.</p></div></li>
+</ol>
+<section class="questions">
+<h3>Bon à savoir</h3>
+<details open><summary>Et si j’oublie mon mot de passe ?</summary><p>Le fichier est perdu. AllEncrypt ne connaît pas ton mot de passe et ne peut pas le réinitialiser.</p></details>
+<details><summary>Comment envoyer un fichier chiffré à quelqu’un ?</summary><p>Envoie le fichier .enc par le moyen que tu veux, et donne le mot de passe par un autre canal, par exemple de vive voix.</p></details>
+<details><summary>Que se passe-t-il si le fichier a été modifié ?</summary><p>Le déchiffrement s’arrête et le site te prévient. Tu ne récupères jamais un fichier altéré sans le savoir.</p></details>
+</section><button type="button" class="btn plein cta" data-fermer-guide>C'est compris</button>
+</div>
+</dialog>
 </body>
 </html>

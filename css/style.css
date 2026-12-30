@@ -51,7 +51,7 @@ button {
   cursor: pointer;
   transition: border-radius .35s var(--fast), background-color .2s, color .2s, transform .35s var(--fast), filter .2s;
 }
-button:hover, .cta:hover { filter: brightness(1.07); }
+button:hover { filter: brightness(1.07); }
 /* Sur ces fonds déjà très clairs, éclaircir ferait disparaître le bouton. */
 :root:not(.dark) :is(.doux, .theme, .saisie button):hover { filter: brightness(.96); }
 button:active { border-radius: 14px !important; transform: scale(.97); }
@@ -63,7 +63,7 @@ button:disabled { opacity: .45; cursor: default; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 header nav { display: flex; align-items: center; gap: 8px; }
 .logo { display: flex; align-items: center; height: 48px; font-size: 22px; font-weight: 700; font-stretch: 115%; letter-spacing: -.01em; text-decoration: none; }
-.lien { display: flex; align-items: center; height: 48px; padding: 0 14px; font-size: 15px; font-weight: 600; text-decoration: none; }
+.lien { display: flex; align-items: center; height: 48px; padding: 0 14px; border-radius: 24px; background: none; color: inherit; text-align: left; line-height: 1.5; font-size: 15px; font-weight: 600; text-decoration: none; }
 .theme { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 24px; background: var(--s2); color: var(--on); display: grid; place-items: center; }
 
 /* Boutons */
@@ -73,7 +73,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .petit { height: 44px; padding: 0 18px; border-radius: 22px; font-size: 14px; }
 
 /* Outil */
-.outil { container-type: inline-size; display: flex; flex-direction: column; gap: 16px; }
+.outil { position: relative; container-type: inline-size; display: flex; flex-direction: column; gap: 16px; }
 .outil main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
 .outil footer { text-align: center; text-wrap: balance; color: var(--onv); font-size: 15px; }
 
@@ -106,10 +106,16 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .alerte { padding: 12px 20px; border-radius: 20px; background: var(--ec); color: var(--oec); }
 .alerte.accueil { max-width: 440px; text-align: center; }
 
-/* Annonce temporaire */
-.annonce { align-self: center; width: min(640px, 100%); padding: 16px 20px; border-radius: 24px; background: var(--s2); font-size: 15px; display: flex; flex-direction: column; gap: 8px; }
-.annonce h2 { font-size: 17px; line-height: 1.3; font-weight: 700; }
-.annonce .actions { flex-wrap: wrap; align-items: center; justify-content: space-between; }
+/* Annonce temporaire : une pastille à droite, qui se déplie par-dessus la page sans rien décaler. */
+.annonce { position: absolute; z-index: 2; top: 84px; right: clamp(16px, 3%, 40px); max-width: calc(100% - 32px); }
+.annonce details { border-radius: 24px; background: var(--s2); font-size: 15px; }
+.annonce details[open] { width: 320px; max-width: 100%; box-shadow: 0 12px 40px oklch(0 0 0 / .22); }
+.annonce summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 14px; font-weight: 600; list-style: none; cursor: pointer; }
+.annonce summary::-webkit-details-marker { display: none; }
+.chevron { margin-left: auto; transition: transform .35s var(--fast); }
+[open] > summary .chevron { transform: rotate(180deg); }
+.annonce-texte { padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+.annonce .actions { flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .annonce .lien { height: 44px; padding: 0; font-size: 14px; text-decoration: underline; }
 
 /* Mot de passe */
@@ -146,27 +152,28 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .fini .actions { flex-wrap: wrap; justify-content: center; }
 .fini .plein { padding: 0 34px; }
 
-/* Page « Comment ça marche » */
-.guide { padding-bottom: 72px; font-size: 17px; }
-.guide main { max-width: 840px; margin: 0 auto; padding-top: 64px; display: flex; flex-direction: column; gap: 72px; }
-.guide h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1.04; font-weight: 750; font-stretch: 112%; letter-spacing: -.03em; text-wrap: balance; }
-.guide h2 { font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
-.etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 44px; }
-.etapes li { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 40px; }
-.etapes li > div:last-child { flex: 1 1 300px; }
-.etapes h2 { margin-bottom: 8px; }
-.etapes p { font-size: 18px; line-height: 1.55; color: var(--onv); max-width: 58ch; }
-.numero { flex: none; width: 148px; height: 148px; display: grid; place-items: center; font-size: 56px; font-weight: 750; font-stretch: 110%; transition: transform .8s var(--spring); }
+/* Fenêtre « Comment ça marche » */
+.guide { width: min(760px, 100% - 24px); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 32px; background: var(--s); color: var(--on); overflow: auto; overscroll-behavior: contain; }
+.guide[open] { animation: monte .55s var(--spring); }
+.guide::backdrop { background: oklch(.1 .01 145 / .55); }
+:root:has(.guide[open]) { overflow: hidden; }
+.guide-contenu { padding: clamp(20px, 5vw, 40px); display: flex; flex-direction: column; gap: 36px; }
+.fermer { position: sticky; top: 20px; z-index: 1; align-self: flex-end; margin-bottom: -84px; }
+.guide h2 { padding-right: 60px; font-size: clamp(28px, 6vw, 44px); line-height: 1.08; font-weight: 750; font-stretch: 112%; letter-spacing: -.025em; text-wrap: balance; }
+.guide h3 { margin: 0 0 6px; font-size: 21px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+.etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 28px; }
+.etapes li { display: flex; align-items: center; gap: clamp(16px, 4vw, 28px); }
+.etapes p { color: var(--onv); }
+.numero { flex: none; width: clamp(64px, 16vw, 104px); aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(28px, 7vw, 40px); font-weight: 750; font-stretch: 110%; transition: transform .8s var(--spring); }
 .numero:hover { transform: rotate(45deg); }
 .n1 { background: var(--pc); color: var(--onpc); clip-path: var(--cookie); }
 .n2 { background: var(--p); color: var(--onp); clip-path: var(--clover); }
 .n3 { background: var(--sc); color: var(--onsc); clip-path: var(--flower); }
 .questions { display: flex; flex-direction: column; gap: 8px; }
-.questions h2 { margin-bottom: 12px; }
-details { background: var(--s2); border-radius: 28px; padding: 0 28px; }
-summary { cursor: pointer; padding: 20px 0; font-size: 18px; font-weight: 600; border-radius: 20px; }
-details p { padding-bottom: 24px; color: var(--onv); max-width: 66ch; }
-.cta { align-self: flex-start; display: flex; align-items: center; height: 64px; padding: 0 36px; border-radius: 32px; background: var(--p); color: var(--onp); font-size: 18px; font-weight: 650; text-decoration: none; }
+.questions details { background: var(--s2); border-radius: 24px; padding: 0 22px; }
+.questions summary { cursor: pointer; padding: 16px 0; font-weight: 600; border-radius: 16px; }
+.questions details p { padding-bottom: 20px; color: var(--onv); }
+.cta { flex: none; align-self: flex-start; padding: 0 34px; }
 
 /* Mouvement */
 .entre { animation: monte .55s var(--spring); }

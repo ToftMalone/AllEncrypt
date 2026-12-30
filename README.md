@@ -14,9 +14,10 @@ Ouvert en double-cliquant sur `index.html`, le site marche aussi, mais la page s
 
 ## Mise en ligne
 
-Copie le dossier chez n'importe quel hébergeur statique, **en https**.
+Copie le dossier chez n'importe quel hébergeur statique, **en https** (nécessaire aussi pour installer le site depuis Chrome).
+Si tu ajoutes ou renommes un fichier, mets à jour la liste dans `sw.js`.
 
-La balise CSP des pages leur interdit tout accès au réseau, mais elle ne s'applique pas à `js/worker.js`, qui
+La balise CSP interdit à la page tout accès au réseau, mais elle ne s'applique pas à `js/worker.js`, qui
 manipule le fichier et le mot de passe. Si ton hébergeur permet de régler les en-têtes, ajoute celui-ci sur ce fichier :
 
 ```
@@ -34,10 +35,11 @@ node --test
 | Fichier | Rôle |
 | --- | --- |
 | `index.html`, `js/app.js` | l'outil et ses écrans |
-| `comment-ca-marche.html` | la page d'explication |
 | `js/crypto.js` | le chiffrement et la description du format `.enc` |
 | `js/worker.js` | exécute `crypto.js` hors de la page |
 | `js/mots.js` | les 2048 mots du générateur |
+| `js/theme.js` | le thème clair ou sombre, qui suit le système |
+| `manifest.webmanifest`, `sw.js`, `icons/` | l'installation et l'usage hors ligne |
 | `css/style.css`, `css/formes.css` | le style (teinte dans `--h`) et les formes |
 | `vendor/libsodium` | libsodium.js 0.9.0 (licence ISC), non modifié |
 
