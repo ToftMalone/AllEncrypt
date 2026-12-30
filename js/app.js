@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'def243b008'; // inscrite par version.js
+const VERSION_SITE = 'bc200c1381'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -60,6 +60,8 @@ function erreurMdp(code) {
   $('alerte-mdp').hidden = !code;
   $('alerte-mdp').querySelector('strong').textContent = titre;
   $('alerte-mdp').querySelector('span').textContent = conseil;
+  // Après le focus rendu au champ, qui peut faire défiler la page.
+  if (code) requestAnimationFrame(() => $('alerte-mdp').scrollIntoView({ block: 'nearest' }));
 }
 
 function survoler(actif) {
@@ -110,7 +112,12 @@ if (annonce) {
 /* ---------- Fenêtre « Comment ça marche » ---------- */
 
 const guide = $('guide');
-$('ouvrir-guide').addEventListener('click', () => { guide.showModal(); guide.scrollTop = 0; });
+$('ouvrir-guide').addEventListener('click', () => {
+  // Sur petit écran, tout tient sans défiler si aucune réponse n'est dépliée d'avance.
+  if (matchMedia('(max-width: 600px), (max-height: 500px)').matches) for (const d of guide.querySelectorAll('details')) d.open = false;
+  guide.showModal();
+  guide.scrollTop = 0;
+});
 guide.addEventListener('click', ev => {
   // Le contenu remplit la fenêtre : un clic reçu par <dialog> lui-même vient donc du fond.
   if (ev.target === guide || ev.target.closest('[data-fermer-guide]')) guide.close();
@@ -294,6 +301,7 @@ function majOptions() {
 
 function deplierOptions(ouvert) {
   $('options').classList.toggle('ouverte', ouvert);
+  document.body.classList.toggle('options-ouvertes', ouvert);
   $('options-titre').setAttribute('aria-expanded', ouvert);
 }
 
@@ -330,7 +338,7 @@ function travailler(demande) {
         resolve(await AllEncrypt.run(sodium, demande, suivi));
       } catch (e) { echouer(e.code || 'inconnu'); }
     };
-    try { worker = new Worker('js/worker.js?v=def243b008' + VERSION_SITE); } catch { return dansLaPage(); }
+    try { worker = new Worker('js/worker.js?v=bc200c1381' + VERSION_SITE); } catch { return dansLaPage(); }
     let pret = false;
     worker.onerror = ev => {
       ev.preventDefault();

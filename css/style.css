@@ -238,6 +238,131 @@ label.option { cursor: pointer; }
 .questions details[open]::details-content { height: auto; opacity: 1; }
 .questions details p { padding-bottom: 20px; color: var(--onv); }
 
+/*
+ * Téléphones : chaque écran tient en entier, sans défilement. La forme prend la place qui reste, le reste se resserre.
+ * Si un écran est vraiment trop petit, la page redevient simplement défilable.
+ */
+@media (max-width: 600px), (max-height: 500px) {
+  .outil { height: 100dvh; min-height: 0; padding-top: 8px; padding-bottom: 10px; gap: 8px; }
+  .outil main { gap: clamp(8px, 2dvh, 20px); min-height: 0; justify-content: safe center; }
+  .outil footer { font-size: 13px; line-height: 1.35; }
+  .annonce { top: 60px; }
+  .annonce-texte { font-size: clamp(13px, 2.2dvh, 15px); line-height: 1.4; gap: 6px; }
+
+  .forme { flex: 0 1 var(--taille); width: auto; height: auto; min-height: 0; aspect-ratio: 1; transition: flex-basis .65s var(--spring); }
+  [data-etape="accueil"] .forme { --taille: min(440px, 92cqw, 100dvh - 190px); margin-top: 48px; }
+  [data-etape="calcul"] .forme { --taille: min(260px, 40dvh); }
+  [data-etape="fini"] .forme { --taille: min(176px, 24dvh); }
+  [data-etape="mdp"] .forme { --taille: min(112px, 12dvh); }
+  .forme > svg { width: 46%; height: 46%; }
+  .pct { font-size: clamp(34px, 9dvh, 60px); }
+
+  .formulaire { gap: clamp(8px, 1.5dvh, 16px); }
+  .fichier { margin: 0; }
+  .nom { font-size: 20px; }
+  .nom, #nom-sortie, .calcul [data-nom] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .taille-etat { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; }
+  .detecte { margin: 0; padding: 3px 14px; font-size: 14px; }
+  .avis { margin-top: 6px; font-size: 13px; line-height: 1.35; }
+  .champ { gap: 6px; }
+  .champ label { line-height: 1.3; }
+  .saisie input, .saisie button { height: 50px; }
+  .formulaire .btn:not(.petit), .fini .btn:not(.petit) { height: 50px; }
+  .options-titre { height: 46px; }
+  .alerte, .indice { padding: 8px 16px; font-size: 14px; line-height: 1.35; }
+  .option { padding: 10px 0; gap: 4px; }
+  .option:last-child { padding-bottom: 14px; }
+  .option small { font-size: 13px; line-height: 1.3; }
+  .saisie-texte { height: 44px; }
+  /* Options dépliées : on ne garde que le mot de passe et elles. */
+  .options-ouvertes :is(.fichier, .force, footer, .forme) { display: none; }
+  .options-ouvertes main { justify-content: start; }
+
+  .calcul .btn { margin-top: 12px; }
+  .calcul h1 { font-size: 21px; }
+  .fini { gap: clamp(8px, 2dvh, 20px); }
+  .fini h1 { font-size: 26px; }
+  .rappel { padding: 12px 16px; font-size: 14px; line-height: 1.4; gap: 8px; }
+  .fini .actions { flex-wrap: nowrap; }
+  .fini .actions .btn { padding: 0 18px; white-space: nowrap; }
+
+  .guide { max-height: calc(100dvh - 16px); width: calc(100% - 16px); border-radius: 28px; }
+  .guide-contenu { padding: 16px; gap: clamp(8px, 2dvh, 20px); }
+  .fermer { top: 12px; width: 44px; height: 44px; margin-bottom: calc(-44px - clamp(8px, 2dvh, 20px)); }
+  .guide h2 { font-size: clamp(20px, 3.8dvh, 28px); padding-right: 52px; }
+  .guide h3 { font-size: clamp(14px, 2.4dvh, 17px); margin-bottom: 2px; }
+  .etapes { gap: clamp(6px, 1.6dvh, 16px); }
+  .etapes li { gap: 12px; }
+  .etapes p, details p { font-size: clamp(12px, 2dvh, 14px); line-height: 1.35; }
+  .numero { width: clamp(36px, 8dvh, 60px); font-size: clamp(18px, 3.6dvh, 26px); }
+  .questions { gap: 6px; }
+  .questions h3 { margin-bottom: 0; }
+  .questions details { padding: 0 14px; border-radius: 18px; }
+  .questions summary { padding: clamp(5px, 1.3dvh, 11px) 0; font-size: clamp(13px, 2.1dvh, 15px); line-height: 1.25; }
+  .questions summary::after { font-size: 20px; }
+  .questions details p { padding-bottom: 10px; }
+  /* Une réponse s'ouvre : le détail des étapes lui laisse la place. */
+  .etapes p { max-height: 8em; overflow: hidden; transition: max-height .45s cubic-bezier(.3, 0, .1, 1), opacity .3s; }
+  .guide:has(.questions [open]) .etapes p { max-height: 0; opacity: 0; }
+}
+
+/* Très petits téléphones, ou clavier qui rétrécit la page. */
+@media (max-width: 600px) and (max-height: 520px) {
+  .outil:is([data-etape="mdp"], [data-etape="fini"]) footer, .options-ouvertes header { display: none; }
+  .options-ouvertes:has(#alerte-mdp:not([hidden])) .champ { display: none; }
+}
+
+@media (max-width: 600px) and (max-height: 620px) {
+  .questions h3 { display: none; }
+  .guide-contenu { padding: 12px 14px; }
+  .numero { width: 32px; font-size: 16px; }
+  .etapes li { gap: 10px; }
+  .etapes p, details p { line-height: 1.28; }
+  .questions { gap: 4px; }
+}
+@media (max-width: 600px) and (max-height: 520px) {
+  [data-etape="mdp"]:has(#alerte-mdp:not([hidden]), .avis:not([hidden])) .forme { display: none; }
+}
+
+/* Téléphone à l'horizontale : deux colonnes. */
+@media (min-width: 601px) and (max-height: 500px) {
+  .annonce { --large: min(440px, 100cqw - 32px); }
+  .annonce-texte { font-size: 13px; }
+  .outil main { flex-direction: row; gap: 32px; }
+  .outil:is([data-etape="mdp"], [data-etape="fini"]) footer { display: none; }
+  .forme { flex: none; width: var(--taille); height: var(--taille); }
+  [data-etape="accueil"] .forme { --taille: min(300px, 100dvh - 92px); margin-top: 0; }
+  .depot { gap: 8px; padding: 0 20px; }
+  .depot h1 { font-size: 24px; max-width: 7em; }
+  .depot svg { width: 26px; height: 26px; }
+  .depot .btn { height: 44px; padding: 0 20px; }
+  [data-etape="calcul"] .forme { --taille: min(220px, 60dvh); }
+  [data-etape="fini"] .forme { --taille: min(150px, 40dvh); }
+  [data-etape="mdp"] .forme { display: none; }
+  .formulaire { width: min(760px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; align-items: start; }
+  .fichier, .indice, .options { grid-column: 1; }
+  .fichier { grid-row: 1; }
+  .indice, .options { grid-row: 2 / span 3; }
+  .champ { grid-column: 2; grid-row: 1 / span 2; }
+  .formulaire > .alerte { grid-column: 2; grid-row: 3; }
+  .formulaire > .actions { grid-column: 2; grid-row: 4; }
+  .options-ouvertes .force { display: flex; }
+  .options-ouvertes .options { grid-row: 1 / span 4; }
+  .fini { gap: 8px; }
+  .fini h1 { font-size: 22px; }
+
+  .guide { width: min(900px, 100% - 16px); }
+  .guide-contenu { gap: 10px; padding: 12px 16px; }
+  .fermer { margin-bottom: -54px; }
+  .guide h2 { font-size: 20px; line-height: 44px; }
+  .etapes { flex-direction: row; gap: 14px; }
+  .etapes li { flex: 1; align-items: flex-start; gap: 8px; }
+  .etapes h3 { font-size: 14px; }
+  .numero { width: 32px; font-size: 16px; }
+  .questions { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .questions h3 { display: none; }
+}
+
 /* Mouvement */
 .entre { animation: monte .55s var(--spring); }
 .entre-lent { animation: monte .7s var(--spring); }
