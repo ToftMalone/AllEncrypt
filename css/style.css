@@ -162,9 +162,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 
 /* Masque le mot de passe sans type="password", que les gestionnaires de mots de passe repèrent. */
 .masque { -webkit-text-security: disc; }
-.texte { min-height: 44px; padding: 0 12px; border-radius: 22px; background: none; color: inherit; font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .indice { padding: 12px 20px; border-radius: 20px; background: var(--sc); color: var(--onsc); overflow-wrap: anywhere; }
-.etiquette { font-weight: 600; padding: 0 0 8px 20px; }
 
 /* Options */
 .options { border-radius: 28px; background: var(--s2); }
@@ -176,7 +174,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .option { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid color-mix(in oklab, var(--on) 12%, transparent); opacity: 0; transform: translateY(16px); transition: opacity .2s, transform .3s; }
 .option:last-child { padding-bottom: 20px; }
 .ouverte .option { opacity: 1; transform: none; transition: opacity .4s calc(.08s + var(--rang) * .06s), transform .6s calc(.08s + var(--rang) * .06s) var(--spring); }
-.option:nth-child(1) { --rang: 0; } .option:nth-child(2) { --rang: 1; } .option:nth-child(3) { --rang: 2; }
+.option:nth-child(1) { --rang: 0; } .option:nth-child(2) { --rang: 1; }
 .option small { display: block; color: var(--onv); font-size: 14px; line-height: 1.4; }
 .ligne { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
 label.option { cursor: pointer; }
@@ -184,11 +182,6 @@ label.option { cursor: pointer; }
 .bascule::before { content: ''; position: absolute; top: 5px; left: 5px; width: 22px; height: 22px; background: var(--s); clip-path: var(--squircle); transition: transform .45s var(--fast), clip-path .5s var(--spring); }
 .bascule:checked { background: var(--p); }
 .bascule:checked::before { background: var(--onp); transform: translateX(20px) rotate(90deg); clip-path: var(--cookie); }
-.cle { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.cle .btn { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cle svg { flex: none; }
-#cle-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.option .btn.doux { background: var(--s); color: var(--on); }
 .saisie-texte { width: 100%; height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--s); color: var(--on); }
 .saisie-texte::placeholder { color: var(--onv); opacity: .75; }
 .options :focus-visible { outline-offset: -2px; }

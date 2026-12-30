@@ -80,21 +80,6 @@ test('indice : lisible sans mot de passe, impossible à modifier', async () => {
   await rejects(dechiffrer(new Blob([faux])), 'motdepasse');
 });
 
-test('fichier-clé : il faut les deux', async () => {
-  const fichierCle = new Blob([random(5 * MIB)]);
-  const enc = await chiffrer('x', { fichierCle });
-  assert.equal((await inspect(enc)).fichierCle, true);
-  assert.equal((await bytes((await dechiffrer(enc, { fichierCle })).blob)).toString(), 'x');
-  await rejects(dechiffrer(enc), 'cle');
-  await rejects(dechiffrer(enc, { fichierCle: new Blob(['autre']) }), 'motdepasse');
-  await rejects(dechiffrer(enc, { fichierCle, motDePasse: 'autre' }), 'motdepasse');
-  await rejects(chiffrer('x', { fichierCle: new Blob([]) }), 'cle');
-  // Retirer l'option de l'en-tête ne dispense pas du fichier-clé.
-  const force = await bytes(enc);
-  force[12] = 0;
-  await rejects(dechiffrer(new Blob([force])), 'motdepasse');
-});
-
 test('toute altération est détectée', async () => {
   const good = await bytes(await chiffrer(random(3 * MIB + 5)));
   const step = MIB + OVERHEAD;
@@ -102,7 +87,7 @@ test('toute altération est détectée', async () => {
   const cut = n => new Blob([good.subarray(0, n)]);
 
   await rejects(dechiffrer(flip(30)), 'motdepasse'); // sel : indiscernable d'une mauvaise clé
-  await rejects(dechiffrer(flip(11)), 'altere'); // octet réservé
+  for (const i of [11, 12]) await rejects(dechiffrer(flip(i)), 'version'); // octets réservés
   await rejects(dechiffrer(flip(18, 128)), 'altere'); // longueur privée démesurée
   await rejects(dechiffrer(flip(10, 128)), 'version');
   await rejects(dechiffrer(flip(DATA + 100)), 'altere');

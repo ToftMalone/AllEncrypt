@@ -46,7 +46,6 @@ node --test
 ## Chiffrement
 
 - Clé : Argon2id, 3 passes, 128 Mio de mémoire, sel aléatoire de 16 octets.
-- Fichier-clé (option) : son empreinte BLAKE2b est mélangée à la clé. Il faut alors les deux.
 - Nom caché (option) : enregistré chiffré dans le fichier. L'indice, lui, est lisible par tous.
 - Contenu : XChaCha20-Poly1305 en flux (`secretstream` de libsodium), par morceaux de 1 Mio.
 

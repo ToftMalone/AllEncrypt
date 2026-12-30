@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const mdp = $('mdp');
 
 const VIDE = {
-  etape: 'accueil', fichiers: [], groupe: false, nom: '', taille: 0, chiffrer: true, info: null, cle: null, nomSortie: '', telecharge: false
+  etape: 'accueil', fichiers: [], groupe: false, nom: '', taille: 0, chiffrer: true, nomSortie: '', telecharge: false
 };
 let etat = { ...VIDE };
 let tache = null; // calcul en cours, avec sa fonction annuler()
@@ -16,10 +16,6 @@ const ERREURS = {
   version: ['Version inconnue.', 'Ce fichier vient d\'une autre version d\'AllEncrypt, ou il est abîmé.'],
   lecture: ['Fichier illisible.', 'Il a peut-être été déplacé ou modifié. Annule, puis choisis-le à nouveau.'],
   memoire: ['Mémoire insuffisante.', 'Ferme quelques onglets, puis réessaie.'],
-  cle: ['Fichier-clé inutilisable.', 'Choisis un fichier qui n\'est pas vide.'],
-  cleAbsente: ['Il manque le fichier-clé.', 'Ce fichier a été chiffré avec un mot de passe et un fichier-clé. Choisis-le ci-dessous.'],
-  deux: ['Mot de passe ou fichier-clé incorrect.', 'Vérifie les deux, puis réessaie.'],
-  memeCle: ['Ce fichier ne peut pas être sa propre clé.', 'Choisis un autre fichier-clé.'],
   indice: ['L\'indice contient ton mot de passe.', 'Tout le monde pourrait le lire. Change l\'indice.'],
   taille: ['Fichier trop gros pour ce navigateur.', 'Libère de l\'espace disque, ou essaie hors navigation privée.'],
   inconnu: ['Quelque chose a échoué.', 'Recharge la page, puis réessaie.']
@@ -43,7 +39,7 @@ function erreurAccueil(texte) {
 function erreurMdp(code) {
   const [titre, conseil] = ERREURS[code] || ['', ''];
   document.body.classList.toggle('erreur', !!code);
-  mdp.setAttribute('aria-invalid', String(code === 'motdepasse' || code === 'deux'));
+  mdp.setAttribute('aria-invalid', String(code === 'motdepasse'));
   $('alerte-mdp').hidden = !code;
   $('alerte-mdp').querySelector('strong').textContent = titre;
   $('alerte-mdp').querySelector('span').textContent = conseil;
@@ -143,9 +139,7 @@ async function charger(fichiers) {
   $('force').hidden = $('rappel').hidden = $('options').hidden = !chiffrer;
   $('indice-texte').textContent = info?.indice || '';
   $('indice-recu').hidden = !info?.indice;
-  $('cle-requise').hidden = !info?.fichierCle;
-  $(chiffrer ? 'cle-place-chiffrer' : 'cle-place-dechiffrer').append($('cle')); // un seul sélecteur, deux emplacements
-  aller('mdp', { fichiers, groupe, nom, taille: octets, chiffrer, info });
+  aller('mdp', { fichiers, groupe, nom, taille: octets, chiffrer });
   viserMdp();
 }
 
@@ -277,15 +271,8 @@ function copierAncien(texte) {
 /* ---------- Options ---------- */
 
 function majOptions() {
-  const actives = [$('cacher-nom').checked, !!etat.cle, !!$('indice').value.trim()].filter(Boolean).length;
+  const actives = [$('cacher-nom').checked, !!$('indice').value.trim()].filter(Boolean).length;
   $('options-compte').textContent = actives ? pluriel(actives, 'active') : '';
-}
-
-function choisirCle(fichier) {
-  etat.cle = fichier;
-  $('cle-nom').textContent = fichier ? fichier.name : 'Choisir un fichier-clé';
-  $('retirer-cle').hidden = !fichier;
-  majOptions();
 }
 
 function deplierOptions(ouvert) {
@@ -297,24 +284,11 @@ function viderOptions() {
   $('cacher-nom').checked = false;
   $('indice').value = '';
   deplierOptions(false);
-  choisirCle(null);
+  majOptions();
 }
 
 $('options-titre').addEventListener('click', () => deplierOptions(!$('options').classList.contains('ouverte')));
 for (const id of ['cacher-nom', 'indice']) $(id).addEventListener('input', () => { majOptions(); erreurMdp(null); });
-$('choisir-cle').addEventListener('click', () => $('selecteur-cle').click());
-$('retirer-cle').addEventListener('click', () => { choisirCle(null); erreurMdp(null); $('choisir-cle').focus(); });
-$('selecteur-cle').addEventListener('change', ev => {
-  const fichier = ev.target.files[0];
-  ev.target.value = '';
-  if (!fichier) return;
-  // Le fichier-clé doit rester en clair : pris dans le lot à chiffrer, il risquerait d'être supprimé ensuite.
-  const pareil = f => f.name === fichier.name && f.size === fichier.size && f.lastModified === fichier.lastModified;
-  if (!fichier.size) return erreurMdp('cle');
-  if (etat.fichiers.some(f => pareil(f.fichier))) return erreurMdp('memeCle');
-  choisirCle(fichier);
-  erreurMdp(null);
-});
 majOptions();
 
 /* ---------- Calcul ---------- */
@@ -377,11 +351,10 @@ function charge(src) {
 $('formulaire').addEventListener('submit', async ev => {
   ev.preventDefault();
   if (!mdp.value || etat.etape !== 'mdp') return;
-  const { chiffrer, fichiers, groupe, nom, info, cle } = etat;
+  const { chiffrer, fichiers, groupe, nom } = etat;
   const indice = chiffrer ? $('indice').value.trim() : '';
   const compact = t => t.normalize('NFC').toLowerCase().replace(/[\s-]+/g, '');
   if (compact(mdp.value) && compact(indice).includes(compact(mdp.value))) return erreurMdp('indice');
-  if (info?.fichierCle && !cle) { erreurMdp('cleAbsente'); $('choisir-cle').focus(); return; }
   const cache = chiffrer && $('cacher-nom').checked;
 
   erreurMdp(null);
@@ -393,7 +366,7 @@ $('formulaire').addEventListener('submit', async ev => {
 
   const celleCi = tache = travailler({
     mode: chiffrer ? 'encrypt' : 'decrypt', fichiers, groupe,
-    options: { motDePasse: mdp.value, fichierCle: cle, indice, nom: cache ? nom : '' }
+    options: { motDePasse: mdp.value, indice, nom: cache ? nom : '' }
   });
   try {
     const { blob, nom: nomCache } = await celleCi.promesse;
@@ -402,15 +375,12 @@ $('formulaire').addEventListener('submit', async ev => {
     const nomSortie = cache ? nomAuHasard() : nomCache ? nomSur(nomCache) : nomDeSortie(nom, chiffrer);
     $('titre-fini').textContent = !chiffrer ? 'Fichier déchiffré' : groupe ? 'Fichiers chiffrés' : 'Fichier chiffré';
     $('nom-sortie').textContent = nomSortie;
-    $('rappel-texte').textContent = cle
-      ? `Garde bien ton mot de passe et ton fichier-clé (${cle.name}), sans le modifier. S'il en manque un, personne ne pourra rouvrir ce fichier, même pas AllEncrypt.`
-      : 'Garde bien ton mot de passe. Sans lui, personne ne pourra rouvrir ce fichier, même pas AllEncrypt.';
     aller('fini', { nomSortie });
     $('titre-fini').focus();
   } catch (e) {
     if (tache !== celleCi) return;
     aller('mdp');
-    erreurMdp(e.code === 'motdepasse' && cle ? 'deux' : ERREURS[e.code] ? e.code : 'inconnu');
+    erreurMdp(ERREURS[e.code] ? e.code : 'inconnu');
     viserMdp();
   }
   tache = null;

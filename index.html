@@ -83,10 +83,6 @@
 <button type="button" class="btn doux petit" id="generer">Générer</button>
 </div>
 </div>
-<div class="cle-requise" id="cle-requise" hidden>
-<div class="etiquette">Fichier-clé</div>
-<div id="cle-place-dechiffrer"></div>
-</div>
 <div class="options" id="options">
 <button type="button" class="options-titre" id="options-titre" aria-expanded="false" aria-controls="options-corps">Plus d'options <span class="compte" id="options-compte"></span><svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 <div class="options-corps" id="options-corps">
@@ -95,17 +91,6 @@
 <span><strong>Cacher le nom</strong><small id="cacher-nom-aide">Le vrai nom revient au déchiffrement. La taille reste visible.</small></span>
 <input type="checkbox" role="switch" class="bascule" id="cacher-nom" aria-describedby="cacher-nom-aide">
 </label>
-<div class="option">
-<strong id="cle-titre">Fichier-clé</strong>
-<small>Il faudra le mot de passe et ce fichier, resté intact. Si tu en perds un, tout est perdu.</small>
-<div id="cle-place-chiffrer">
-<div class="cle" id="cle">
-<button type="button" class="btn doux petit" id="choisir-cle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="M11.3 11.7L20 3M16 7l3 3"/></svg><span id="cle-nom">Choisir un fichier-clé</span></button>
-<button type="button" class="texte" id="retirer-cle" hidden>Retirer</button>
-<input type="file" id="selecteur-cle" hidden>
-</div>
-</div>
-</div>
 <div class="option">
 <label for="indice"><strong>Indice</strong></label>
 <small id="indice-aide">Visible par toute personne qui a le fichier. N'y mets pas le mot de passe.</small>
@@ -133,7 +118,7 @@
 <div class="discret" id="nom-sortie"></div>
 </div>
 <div class="rappel" id="rappel">
-<div id="rappel-texte"></div>
+<div>Garde bien ton mot de passe. Sans lui, personne ne pourra rouvrir ce fichier, même pas AllEncrypt.</div>
 <button type="button" class="btn doux petit" id="copier" aria-live="polite">Copier le mot de passe</button>
 </div>
 <div class="actions">

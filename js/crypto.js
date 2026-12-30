@@ -7,8 +7,7 @@
  *
  *   signature   10 octets   "ALLENCRYPT"
  *   version      1 octet    2
- *   réservé      1 octet    0
- *   options      1 octet    bit 0 : un fichier-clé est nécessaire
+ *   réservé      2 octets   0
  *   L            2 octets   longueur de l'indice
  *   M            4 octets   longueur des informations privées, une fois en clair
  *   indice       L octets   UTF-8, LISIBLE PAR TOUS mais protégé contre la modification
@@ -18,15 +17,14 @@
  *                           authentifie aussi tout ce qui précède
  *   morceaux    1 Mio + 17 octets chacun, le dernier pouvant être plus court
  *
- * La version 1, toujours lisible, n'a ni octet réservé, ni options, ni L, M et indice :
+ * La version 1, toujours lisible, n'a ni octets réservés, ni L, M et indice :
  * le sel suit la version, et la partie privée est vide.
  *
  * La partie privée distingue un mauvais mot de passe d'un fichier abîmé : si elle ne passe pas,
  * c'est la clé (ou l'en-tête) ; si un morceau suivant ne passe pas, le contenu a changé.
  * Le dernier morceau porte l'étiquette FINAL, donc un fichier tronqué est toujours détecté.
  *
- * Clé : Argon2id(mot de passe, sel). Avec un fichier-clé, elle est ensuite mélangée à son empreinte :
- * BLAKE2b(clé = BLAKE2b(fichier-clé), message = Argon2id(...)). Il faut donc les deux.
+ * Clé : Argon2id(mot de passe, sel).
  */
 const AllEncrypt = (() => {
   const SIGNATURE = new TextEncoder().encode('ALLENCRYPT');
@@ -40,7 +38,7 @@ const AllEncrypt = (() => {
   const PASSES = 3, MEMOIRE = 128 * MIO;
 
   class CryptoError extends Error {
-    /** @param {'motdepasse'|'altere'|'version'|'lecture'|'memoire'|'taille'|'cle'} code */
+    /** @param {'motdepasse'|'altere'|'version'|'lecture'|'memoire'|'taille'} code */
     constructor(code) { super(code); this.code = code; }
   }
 
@@ -55,38 +53,25 @@ const AllEncrypt = (() => {
   async function inspect(file) {
     const start = await read(file, 0, FIXE + INDICE_MAX);
     if (!hasSignature(start)) return { chiffre: false };
-    const info = { chiffre: true, version: start[SIGNATURE.length], fichierCle: false, indice: '', prive: 0, fixe: SIGNATURE.length + 1 };
+    const info = { chiffre: true, version: start[SIGNATURE.length], reserve: 0, indice: '', prive: 0, fixe: SIGNATURE.length + 1 };
     if (info.version !== 2 || start.length < FIXE) return info;
     const vue = new DataView(start.buffer), base = SIGNATURE.length + 1;
     const longueur = vue.getUint16(base + 2, true);
-    info.fichierCle = (start[base + 1] & 1) === 1;
+    info.reserve = start[base] | start[base + 1];
     info.prive = vue.getUint32(base + 4, true);
     info.fixe = FIXE + longueur;
-    info.valide = start[base] === 0 && start[base + 1] <= 1 && longueur <= INDICE_MAX && info.prive <= PRIVE_MAX;
+    info.valide = longueur <= INDICE_MAX && info.prive <= PRIVE_MAX;
     if (info.valide) info.indice = new TextDecoder().decode(start.subarray(FIXE, FIXE + longueur));
     return info;
   }
 
-  /** Empreinte BLAKE2b d'un fichier-clé, lu morceau par morceau. */
-  async function hashFile(sodium, file) {
-    if (!file.size) throw new CryptoError('cle');
-    const state = sodium.crypto_generichash_init(null, 32);
-    for (let pos = 0; pos < file.size; pos += 4 * MIO) {
-      sodium.crypto_generichash_update(state, await read(file, pos, Math.min(pos + 4 * MIO, file.size)));
-    }
-    return sodium.crypto_generichash_final(state, 32);
-  }
-
-  async function deriveKey(sodium, password, salt, keyFile) {
-    const empreinte = keyFile ? await hashFile(sodium, keyFile) : null;
+  function deriveKey(sodium, password, salt) {
     // NFC : « é » s'écrit de deux façons en Unicode selon le système, la clé doit être la même.
     const bytes = new TextEncoder().encode(password.normalize('NFC'));
-    let key;
     try {
-      key = sodium.crypto_pwhash(sodium.crypto_secretstream_xchacha20poly1305_KEYBYTES, bytes, salt,
+      return sodium.crypto_pwhash(sodium.crypto_secretstream_xchacha20poly1305_KEYBYTES, bytes, salt,
         PASSES, MEMOIRE, sodium.crypto_pwhash_ALG_ARGON2ID13);
     } catch { throw new CryptoError('memoire'); }
-    return empreinte ? sodium.crypto_generichash(32, key, empreinte) : key;
   }
 
   /** Regroupe la sortie en Blobs, que le navigateur peut ranger sur le disque au lieu de la mémoire. */
@@ -117,15 +102,15 @@ const AllEncrypt = (() => {
   }
 
   /**
-   * @param {{motDePasse: string, fichierCle?: File, indice?: string, nom?: string}} options
+   * @param {{motDePasse: string, indice?: string, nom?: string}} options
    *   nom : nom d'origine à enregistrer, chiffré, dans le fichier
    */
-  async function encrypt(sodium, file, { motDePasse, fichierCle = null, indice = '', nom = '' }, onProgress = () => {}) {
+  async function encrypt(sodium, file, { motDePasse, indice = '', nom = '' }, onProgress = () => {}) {
     const salt = sodium.randombytes_buf(SALT);
     const hint = new TextEncoder().encode(indice);
     if (hint.length > INDICE_MAX) throw new RangeError('indice trop long');
     const prive = encodePrivate(nom);
-    const key = await deriveKey(sodium, motDePasse, salt, fichierCle);
+    const key = deriveKey(sodium, motDePasse, salt);
     const { state, header } = sodium.crypto_secretstream_xchacha20poly1305_init_push(key);
     sodium.memzero(key);
     const push = (bytes, ad, tag) => sodium.crypto_secretstream_xchacha20poly1305_push(state, bytes, ad, tag);
@@ -136,7 +121,6 @@ const AllEncrypt = (() => {
     const vue = new DataView(prefix.buffer), base = SIGNATURE.length;
     prefix.set(SIGNATURE);
     prefix[base] = VERSION;
-    prefix[base + 2] = fichierCle ? 1 : 0;
     vue.setUint16(base + 3, hint.length, true);
     vue.setUint32(base + 5, prive.length, true);
     prefix.set(hint, FIXE);
@@ -156,18 +140,17 @@ const AllEncrypt = (() => {
     return { blob: await out.finish() };
   }
 
-  async function decrypt(sodium, file, { motDePasse, fichierCle = null }, onProgress = () => {}) {
+  async function decrypt(sodium, file, { motDePasse }, onProgress = () => {}) {
     const info = await inspect(file);
     if (!info.chiffre) throw new CryptoError('altere');
-    if (info.version !== undefined && info.version !== 1 && info.version !== 2) throw new CryptoError('version');
+    if (info.version !== undefined && info.version !== 1 && info.version !== 2 || info.reserve) throw new CryptoError('version');
     const taillePrefixe = info.fixe + SALT + HEADER;
     if (info.version === undefined || (info.version === 2 && !info.valide)
       || file.size < taillePrefixe + info.prive + 2 * OVERHEAD) throw new CryptoError('altere');
-    if (info.fichierCle && !fichierCle) throw new CryptoError('cle');
 
     const prefix = await read(file, 0, taillePrefixe);
     const salt = prefix.slice(info.fixe, info.fixe + SALT);
-    const key = await deriveKey(sodium, motDePasse, salt, info.fichierCle ? fichierCle : null);
+    const key = deriveKey(sodium, motDePasse, salt);
     const state = sodium.crypto_secretstream_xchacha20poly1305_init_pull(prefix.slice(taillePrefixe - HEADER), key);
     sodium.memzero(key);
     const pull = (bytes, ad) => sodium.crypto_secretstream_xchacha20poly1305_pull(state, bytes, ad);
