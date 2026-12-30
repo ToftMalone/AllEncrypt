@@ -404,6 +404,7 @@ label.option { cursor: pointer; }
 /* Fenêtre très basse ou zoom fort : la forme garde de quoi montrer son bouton, et la page défile. */
 @media (max-width: 600px) and (max-height: 520px) {
   [data-etape="accueil"] main { min-height: 248px; }
+  .annonce { --large: min(320px, 100cqw); }
   [data-etape="accueil"] .forme { min-width: 200px; min-height: 200px; }
   .depot { gap: 8px; padding: 0 16px; }
   .depot h1 { font-size: 26px; white-space: pre; }
