@@ -103,7 +103,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .depot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 0 32px; text-align: center; color: var(--onpc); }
 .depot h1 { font-size: clamp(30px, 8cqw, 42px); line-height: 1.05; font-weight: 700; font-stretch: 110%; letter-spacing: -.02em; text-wrap: balance; }
 .depot .btn { padding: 0 30px; }
-@container (max-width: 340px) { .depot { gap: 10px; } .depot svg { width: 32px; height: 32px; } .depot .btn { height: 48px; padding: 0 22px; } .choix { margin-bottom: -10px; } }
+@container (max-width: 340px) { .depot { gap: 10px; } .depot svg { width: 32px; height: 32px; } .depot .btn { height: 48px; padding: 0 22px; } }
 .pct { position: relative; font-size: 60px; font-weight: 700; font-stretch: 110%; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
 
 .alerte { padding: 12px 20px; border-radius: 20px; background: var(--ec); color: var(--oec); }
@@ -163,7 +163,6 @@ header nav { display: flex; align-items: center; gap: 8px; }
 /* Masque le mot de passe sans type="password", que les gestionnaires de mots de passe repèrent. */
 .masque { -webkit-text-security: disc; }
 .texte { min-height: 44px; padding: 0 12px; border-radius: 22px; background: none; color: inherit; font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
-.choix { display: flex; flex-direction: column; align-items: center; margin-bottom: -20px; }
 .indice { padding: 12px 20px; border-radius: 20px; background: var(--sc); color: var(--onsc); overflow-wrap: anywhere; }
 .etiquette { font-weight: 600; padding: 0 0 8px 20px; }
 

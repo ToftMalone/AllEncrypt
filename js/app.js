@@ -108,18 +108,17 @@ guide.addEventListener('click', ev => {
 const pluriel = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
 
 let lecture = 0;
-/** @param {{chemin: string, fichier: File}[]} fichiers  chemins relatifs, avec le dossier s'il y en a un */
+/** @param {{chemin: string, fichier: File}[]} fichiers  chemin : nom dans le .zip */
 async function charger(fichiers) {
   const numero = ++lecture;
   erreurAccueil('');
-  if (!fichiers.length) return erreurAccueil('Il n\'y a aucun fichier là-dedans.');
-  const groupe = fichiers.length > 1 || fichiers[0].chemin.includes('/');
+  const groupe = fichiers.length > 1;
   let infos;
   try {
     // Dans un groupe, seuls les .enc valent la peine d'être vérifiés.
     infos = await Promise.all((groupe ? fichiers.filter(f => /\.enc$/i.test(f.chemin)) : fichiers).map(f => AllEncrypt.inspect(f.fichier)));
   } catch {
-    if (numero === lecture) erreurAccueil('Impossible de lire ces fichiers. Réessaie en les choisissant à nouveau.');
+    if (numero === lecture) erreurAccueil('Impossible de lire ce que tu as choisi. Vérifie que ce n\'est pas un dossier, puis réessaie.');
     return;
   }
   if (numero !== lecture || etat.etape !== 'accueil') return;
@@ -129,13 +128,12 @@ async function charger(fichiers) {
     return erreurAccueil('Ces fichiers sont déjà chiffrés. Pour les déchiffrer, ouvre-les un par un.');
   }
   const info = groupe ? null : infos[0], chiffrer = groupe || !info.chiffre;
-  const racines = new Set(fichiers.map(f => f.chemin.split('/')[0]));
-  const nom = !groupe ? fichiers[0].chemin : (racines.size === 1 ? [...racines][0] : 'fichiers') + '.zip';
+  const nom = groupe ? 'fichiers.zip' : fichiers[0].chemin;
   const octets = fichiers.reduce((n, f) => n + f.fichier.size, 0);
-  const affiche = !groupe ? nom : racines.size === 1 ? [...racines][0] : pluriel(fichiers.length, 'fichier');
+  const affiche = groupe ? pluriel(fichiers.length, 'fichier') : nom;
 
   for (const el of document.querySelectorAll('[data-nom]')) el.textContent = affiche;
-  $('taille').textContent = (groupe && racines.size === 1 ? 'Dossier de ' + pluriel(fichiers.length, 'fichier') + ', ' : '') + taille(octets);
+  $('taille').textContent = taille(octets);
   $('detecte').textContent = chiffrer ? 'À chiffrer' : 'Déjà chiffré, à déchiffrer';
   const avis = dejaChiffres && groupe ? `${pluriel(dejaChiffres, 'fichier')} déjà chiffré${dejaChiffres > 1 ? 's' : ''} dans le lot : le mot de passe d'origine restera nécessaire.`
     : chiffrer && !groupe && /\.enc([ -]?\(?\d+\)?)?$/i.test(nom) ? 'Ce fichier .enc n\'est pas reconnu : il est abîmé ou vient d\'un autre outil. Tu peux seulement le chiffrer à nouveau.' : '';
@@ -173,42 +171,21 @@ function recommencer() {
 }
 
 $('choisir').addEventListener('click', () => $('selecteur').click());
-$('choisir-dossier').addEventListener('click', () => $('selecteur-dossier').click());
-$('choisir-dossier').hidden = !('webkitdirectory' in $('selecteur-dossier'));
-for (const id of ['selecteur', 'selecteur-dossier']) {
-  $(id).addEventListener('change', ev => {
-    const fichiers = [...ev.target.files].map(fichier => ({ chemin: fichier.webkitRelativePath || fichier.name, fichier }));
-    if (fichiers.length) charger(sansDoublons(fichiers));
-    ev.target.value = ''; // pour pouvoir rechoisir le même fichier
-  });
-}
+$('selecteur').addEventListener('change', ev => {
+  const fichiers = [...ev.target.files];
+  ev.target.value = ''; // pour pouvoir rechoisir le même fichier
+  if (fichiers.length) charger(sansDoublons(fichiers));
+});
 
 /** Deux fichiers de même nom, venus de dossiers différents, s'écraseraient dans le .zip. */
 function sansDoublons(fichiers) {
   const vus = new Set();
-  return fichiers.map(({ chemin, fichier }) => {
-    let libre = chemin;
-    for (let n = 2; vus.has(libre.toLowerCase()); n++) libre = chemin.replace(/(\.[^./]+)?$/, ext => ` (${n})${ext}`);
+  return fichiers.map(fichier => {
+    let libre = fichier.name;
+    for (let n = 2; vus.has(libre.toLowerCase()); n++) libre = fichier.name.replace(/(\.[^./]+)?$/, ext => ` (${n})${ext}`);
     vus.add(libre.toLowerCase());
     return { chemin: libre, fichier };
   });
-}
-
-/** Parcourt ce qui a été déposé, dossiers compris. */
-async function parcourir(entrees) {
-  const fichiers = [];
-  const visiter = async (entree, dossier) => {
-    const chemin = dossier + entree.name;
-    if (entree.isFile) fichiers.push({ chemin, fichier: await new Promise((ok, non) => entree.file(ok, non)) });
-    else {
-      const lecteur = entree.createReader();
-      for (let lot; (lot = await new Promise((ok, non) => lecteur.readEntries(ok, non))).length;) { // par lots de 100
-        for (const e of lot) await visiter(e, chemin + '/');
-      }
-    }
-  };
-  for (const e of entrees) await visiter(e, '');
-  return fichiers;
 }
 
 for (const b of document.querySelectorAll('[data-recommencer]')) b.addEventListener('click', recommencer);
@@ -229,14 +206,8 @@ addEventListener('drop', ev => {
   survoler(false);
   if (etat.etape !== 'accueil' || guide.open) return;
   const { files, items } = ev.dataTransfer;
-  // À lire tout de suite : le navigateur vide dataTransfer à la fin de l'événement.
-  const entrees = [...items].filter(i => i.kind === 'file').map(i => i.webkitGetAsEntry?.());
-  const simples = [...files].map(fichier => ({ chemin: fichier.name, fichier }));
-  if (!entrees.some(e => e?.isDirectory)) charger(sansDoublons(simples));
-  else {
-    parcourir(entrees.filter(Boolean)).then(f => charger(sansDoublons(f)),
-      () => erreurAccueil('Impossible de lire ce dossier. Réessaie avec « ou un dossier ».'));
-  }
+  if ([...items].some(i => i.webkitGetAsEntry?.()?.isDirectory)) return erreurAccueil('Les dossiers ne sont pas acceptés. Dépose directement les fichiers.');
+  if (files.length) charger(sansDoublons([...files]));
 });
 
 /* ---------- Mot de passe ---------- */

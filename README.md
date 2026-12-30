@@ -36,7 +36,7 @@ node --test
 | --- | --- |
 | `index.html`, `js/app.js` | l'outil et ses écrans |
 | `js/crypto.js` | le chiffrement et la description du format `.enc` |
-| `js/zip.js` | réunit plusieurs fichiers dans un `.zip` avant le chiffrement (les dossiers vides ne sont pas gardés) |
+| `js/zip.js` | réunit plusieurs fichiers dans un `.zip` avant le chiffrement |
 | `js/worker.js` | exécute `crypto.js` hors de la page |
 | `js/mots.js` | les 2048 mots du générateur |
 | `manifest.webmanifest`, `sw.js`, `icons/` | l'installation et l'usage hors ligne |
