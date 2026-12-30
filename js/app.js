@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = '0ymd0e2wpp76ftej'; // inscrite par version.js
+const VERSION_SITE = 'rwpt6q3tv6qsi8z3'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -219,8 +219,8 @@ addEventListener('drop', ev => {
 
 /* ---------- Mot de passe ---------- */
 
-const COURANTS = ['motdepasse', 'password', 'azerty', 'qwerty', 'qwertz', 'bonjour', 'soleil', 'chocolat', 'doudou', 'loulou', 'jetaime', 'iloveyou', 'marseille', 'passwort', 'hallo', 'letmein', 'welcome', 'dragon', 'ciao', 'privet', 'admin', 'allencrypt'];
-const RANGEES = 'azertyuiop qsdfghjklm wxcvbn qwertyuiop asdfghjkl zxcvbnm abcdefghijklmnopqrstuvwxyz 01234567890';
+const COURANTS = ['motdepasse', 'password', 'azerty', 'qwerty', 'qwertz', 'bonjour', 'soleil', 'chocolat', 'doudou', 'loulou', 'jetaime', 'iloveyou', 'marseille', 'passwort', 'hallo', 'letmein', 'welcome', 'dragon', 'ciao', 'privet', 'привет', 'пароль', 'admin', 'allencrypt'];
+const RANGEES = 'azertyuiop qsdfghjklm wxcvbn qwertyuiop asdfghjkl zxcvbnm abcdefghijklmnopqrstuvwxyz 01234567890 йцукенгшщзхъ фывапролджэ ячсмитьбю абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
 const SUITES = RANGEES + ' ' + [...RANGEES].reverse().join('');
 
 /** Longueur utile du mot de passe : ce qui se devine tout seul (suites, répétitions, mots courants) ne compte pas. */
@@ -237,17 +237,51 @@ function longueurUtile(mot) {
   return n;
 }
 
+const BITS_PAR_MOT = 11; // 2048 mots possibles
+const BITS_PAR_SIGNE = 3; // prudent : un humain choisit rarement ses caractères au hasard
+const BITS_FORT = 55;
+const DICO = new Set(Object.values(MOTS).flat());
+
+/**
+ * Estime les bits d'un mot de passe tapé à la main. Les mots des listes comptent 11 bits au plus,
+ * même collés les uns aux autres, et une seule fois chacun.
+ */
+function estimerBits(mot) {
+  const utile = m => {
+    const unSurDeux = r => [...m].filter((_, i) => i % 2 === r).join('');
+    return Math.min(
+      longueurUtile(m),
+      longueurUtile(m.replace(/(.)\1+/g, '$1')), // 112233
+      longueurUtile(unSurDeux(0)) + longueurUtile(unSurDeux(1)) // 010203
+    );
+  };
+  const bas = mot.toLowerCase(), trouves = new Set();
+  let reste = '';
+  for (let i = 0; i < bas.length;) {
+    let n = 9;
+    while (n > 3 && !DICO.has(bas.slice(i, i + n))) n--;
+    if (n > 3) {
+      trouves.add(bas.slice(i, i + n));
+      reste = reste.replace(/[\s_.-]$/, ''); // un séparateur entre deux mots n'apporte rien
+      i += n;
+    } else reste += bas[i++];
+  }
+  const parMots = [...trouves].reduce((total, m) => total + Math.min(BITS_PAR_MOT, BITS_PAR_SIGNE * longueurUtile(m)), 0);
+  return Math.min(BITS_PAR_SIGNE * utile(mot), parMots + BITS_PAR_SIGNE * utile(reste));
+}
+
+let motsGeneres = []; // vide dès que le mot de passe est modifié à la main
+
 function mesurer() {
-  const mot = mdp.value, unSurDeux = r => [...mot].filter((_, i) => i % 2 === r).join('');
-  const utile = Math.min(
-    longueurUtile(mot),
-    longueurUtile(mot.replace(/(.)\1+/g, '$1')), // 112233
-    longueurUtile(unSurDeux(0)) + longueurUtile(unSurDeux(1)) // 010203
-  );
-  const score = Math.min(1, utile / 18);
+  if (mdp.value !== motsGeneres.join('-')) motsGeneres = [];
+  const nb = motsGeneres.length;
+  const bits = nb ? nb * BITS_PAR_MOT : estimerBits(mdp.value);
+  const score = Math.min(1, bits / BITS_FORT);
   $('jauge').style.width = score * 100 + '%';
-  const niveau = !mot ? '' : score < .45 ? t('faible') : score < .85 ? t('moyen') : t('fort');
+  const niveau = !mdp.value ? '' : score < .45 ? t('faible') : score < .85 ? t('moyen') : t('fort');
   if ($('niveau').textContent !== niveau) $('niveau').textContent = niveau; // annoncé seulement s'il change
+  $('bits').textContent = !mdp.value ? '' : (nb ? '' : '≈ ') + t('bits', { n: bits });
+  $('reglage').hidden = !nb;
   $('lancer').disabled = !mdp.value;
 }
 
@@ -257,14 +291,23 @@ function motAuHasard() {
   return liste[n % liste.length]; // 2048 divise 2^32 : tous les mots ont la même chance
 }
 
-mdp.addEventListener('input', () => { mesurer(); erreurMdp(null); });
-$('voir').addEventListener('click', () => montrerMdp(!mdpVisible));
-$('generer').addEventListener('click', () => {
-  mdp.value = Array.from({ length: 5 }, motAuHasard).join('-');
-  montrerMdp(true);
+/** Garde les premiers mots déjà tirés et complète : déplacer le curseur ne change pas tout le mot de passe. */
+function generer(gardes = []) {
+  const curseur = $('curseur'), nb = curseur.valueAsNumber;
+  motsGeneres = Array.from({ length: nb }, (_, i) => gardes[i] ?? motAuHasard());
+  mdp.value = motsGeneres.join('-');
+  const mots = t('mots', { n: nb });
+  $('nb-mots').textContent = mots;
+  curseur.setAttribute('aria-valuetext', `${t('bits', { n: nb * BITS_PAR_MOT })}, ${mots}`);
+  curseur.style.setProperty('--plein', (nb - curseur.min) / (curseur.max - curseur.min));
   mesurer();
   erreurMdp(null);
-});
+}
+
+mdp.addEventListener('input', () => { mesurer(); erreurMdp(null); });
+$('voir').addEventListener('click', () => montrerMdp(!mdpVisible));
+$('generer').addEventListener('click', () => { generer(); montrerMdp(true); });
+$('curseur').addEventListener('input', () => generer(motsGeneres));
 
 $('copier').addEventListener('click', async () => {
   let ok = true;
