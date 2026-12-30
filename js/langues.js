@@ -46,7 +46,7 @@ const TEXTES = {
   en: {
     titrePage: 'AllEncrypt, encrypt any file',
     description: 'Encrypt and decrypt your files with a password, right in your browser. No file is ever uploaded.',
-    guide: 'How it works', annonce: 'Announcement', annonceNom: 'NSA alert',
+    guide: 'How it works', annonce: 'Announcement', annonceNom: 'Encryption broken?',
     annonce1: 'In early December, US authorities reported weaknesses in some encryption methods, without saying which ones. Their recommendations mostly target public keys.',
     annonceGras: 'AllEncrypt uses neither RSA nor elliptic curves.',
     annonce2: 'It encrypts from your password, with Argon2id and XChaCha20-Poly1305. Today, to our knowledge, nothing published calls them into question.',
@@ -99,7 +99,7 @@ const TEXTES = {
   de: {
     titrePage: 'AllEncrypt, verschlüssle jede Datei',
     description: 'Ver- und entschlüssle deine Dateien mit einem Passwort, direkt im Browser. Keine Datei wird hochgeladen.',
-    guide: 'So funktioniert\'s', annonce: 'Hinweis', annonceNom: 'NSA-Warnung',
+    guide: 'So funktioniert\'s', annonce: 'Hinweis', annonceNom: 'Alles geknackt?',
     annonce1: 'Anfang Dezember haben US-Behörden Schwächen in manchen Verschlüsselungen gemeldet, ohne zu sagen, in welchen. Ihre Empfehlungen betreffen vor allem öffentliche Schlüssel.',
     annonceGras: 'AllEncrypt nutzt weder RSA noch elliptische Kurven.',
     annonce2: 'Es verschlüsselt mit deinem Passwort, über Argon2id und XChaCha20-Poly1305. Heute stellt unseres Wissens keine Veröffentlichung sie infrage.',
@@ -152,7 +152,7 @@ const TEXTES = {
   it: {
     titrePage: 'AllEncrypt, cifra qualsiasi file',
     description: 'Cifra e decifra i tuoi file con una password, direttamente nel browser. Nessun file viene inviato.',
-    guide: 'Come funziona', annonce: 'Avviso', annonceNom: 'Allerta della NSA',
+    guide: 'Come funziona', annonce: 'Avviso', annonceNom: 'Cifratura violata?',
     annonce1: 'A inizio dicembre le autorità americane hanno segnalato debolezze in alcune cifrature, senza dire quali. Le loro raccomandazioni riguardano soprattutto le chiavi pubbliche.',
     annonceGras: 'AllEncrypt non usa né RSA né curve ellittiche.',
     annonce2: 'Cifra a partire dalla tua password, con Argon2id e XChaCha20-Poly1305. Oggi, per quanto ne sappiamo, nulla di pubblicato li mette in discussione.',
@@ -205,7 +205,7 @@ const TEXTES = {
   ru: {
     titrePage: 'AllEncrypt: шифрование любых файлов',
     description: 'Шифруйте и расшифровывайте файлы паролем прямо в браузере. Файлы никуда не отправляются.',
-    guide: 'Как это работает', annonce: 'Объявление', annonceNom: 'Тревога от АНБ',
+    guide: 'Как это работает', annonce: 'Объявление', annonceNom: 'Шифр взломан?',
     annonce1: 'В начале декабря власти США сообщили о слабых местах в некоторых видах шифрования, не уточнив, в каких. Их рекомендации касаются прежде всего открытых ключей.',
     annonceGras: 'AllEncrypt не использует ни RSA, ни эллиптические кривые.',
     annonce2: 'Он шифрует на основе вашего пароля с помощью Argon2id и XChaCha20-Poly1305. Сегодня, насколько нам известно, ни одна публикация не ставит их под сомнение.',
@@ -259,7 +259,7 @@ const TEXTES = {
   zh: {
     titrePage: 'AllEncrypt：加密任何文件',
     description: '直接在浏览器中用密码加密和解密文件。不会上传任何文件。',
-    guide: '工作原理', annonce: '公告', annonceNom: 'NSA 警报',
+    guide: '工作原理', annonce: '公告', annonceNom: '加密被破解了？',
     annonce1: '12 月初，美国当局通报某些加密方式存在弱点，但没有说明是哪些。他们的建议主要针对公钥加密。',
     annonceGras: 'AllEncrypt 既不使用 RSA，也不使用椭圆曲线。',
     annonce2: '它根据你的密码，用 Argon2id 和 XChaCha20-Poly1305 加密。据我们所知，今天还没有任何公开成果对它们提出质疑。',
@@ -312,7 +312,7 @@ const TEXTES = {
   ja: {
     titrePage: 'AllEncrypt：どんなファイルも暗号化',
     description: 'ブラウザの中で、パスワードを使ってファイルを暗号化・復号できます。ファイルは一切送信されません。',
-    guide: '仕組み', annonce: 'お知らせ', annonceNom: 'NSAの警告',
+    guide: '仕組み', annonce: 'お知らせ', annonceNom: '暗号が破られた？',
     annonce1: '12月初め、米国の当局が一部の暗号方式に弱点があると発表しましたが、どの方式かは明かしていません。勧告の主な対象は公開鍵暗号です。',
     annonceGras: 'AllEncryptはRSAも楕円曲線も使いません。',
     annonce2: 'パスワードをもとに、Argon2idとXChaCha20-Poly1305で暗号化します。今日の時点で、私たちの知る限り、これらを疑問視する公表はありません。',

@@ -126,7 +126,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .alerte.accueil { max-width: 440px; text-align: center; }
 
 /* Annonce temporaire : une pastille à droite, qui grandit en carte par-dessus la page sans rien décaler. */
-.annonce { --rouge: oklch(.5 .2 25); transform-origin: 100% 50%; --large: min(320px, 100cqw - 32px); position: absolute; z-index: 2; top: 84px; right: clamp(16px, 3%, 40px); width: 204px; border-radius: 24px; background: var(--rouge); color: #fff; overflow: hidden; animation: glisse .8s .35s var(--spring) backwards, coeur 1.8s 1.2s infinite, tremble 4.5s 2s infinite; transition: width .6s var(--spring); }
+.annonce { --rouge: oklch(.5 .2 25); transform-origin: 100% 50%; --large: min(320px, 100cqw - 32px); position: absolute; z-index: 2; top: 84px; right: clamp(16px, 3%, 40px); width: 226px; border-radius: 24px; background: var(--rouge); color: #fff; overflow: hidden; animation: glisse .8s .35s var(--spring) backwards, coeur 1.8s 1.2s infinite, tremble 4.5s 2s infinite; transition: width .6s var(--spring); }
 /* Lueur de gyrophare qui balaie l'encadré. */
 .annonce::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, oklch(.8 .16 40 / .5) 50%, transparent 70%); transform: translateX(-100%); animation: gyrophare 3.6s 1.2s ease-in-out infinite; pointer-events: none; }
 .annonce > * { position: relative; }
@@ -141,7 +141,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .pastille b { position: relative; font-weight: 800; }
 .annonce-titre:hover .pastille span { transform: rotate(60deg); }
 .ouverte .pastille span { clip-path: var(--burst); transform: rotate(180deg); animation: tourne 5s linear infinite; }
-.chevron { margin-left: auto; transition: transform .6s var(--fast); }
+.chevron { flex: none; margin-left: auto; transition: transform .6s var(--fast); }
 .ouverte .chevron { transform: rotate(180deg); }
 .annonce-corps { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .45s cubic-bezier(.3, 0, .1, 1), visibility .45s; }
 .ouverte .annonce-corps { grid-template-rows: 1fr; visibility: visible; }
