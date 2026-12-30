@@ -1,5 +1,22 @@
 'use strict';
 
+const VERSION_SITE = 'def243b008'; // inscrite par version.js
+// Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
+const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
+try {
+  if (memeVersion) sessionStorage.removeItem('recharge');
+  else if (!sessionStorage.getItem('recharge')) {
+    sessionStorage.setItem('recharge', '1');
+    location.reload();
+  }
+} catch { /* stockage bloqué : le message ci-dessous prend le relais */ }
+if (!memeVersion) {
+  const alerte = document.getElementById('alerte-accueil');
+  alerte.textContent = 'Le site vient d\'être mis à jour. Recharge la page dans quelques minutes.';
+  alerte.hidden = false;
+  throw new Error('versions différentes');
+}
+
 const $ = id => document.getElementById(id);
 const mdp = $('mdp');
 
@@ -313,7 +330,7 @@ function travailler(demande) {
         resolve(await AllEncrypt.run(sodium, demande, suivi));
       } catch (e) { echouer(e.code || 'inconnu'); }
     };
-    try { worker = new Worker('js/worker.js'); } catch { return dansLaPage(); }
+    try { worker = new Worker('js/worker.js?v=def243b008' + VERSION_SITE); } catch { return dansLaPage(); }
     let pret = false;
     worker.onerror = ev => {
       ev.preventDefault();

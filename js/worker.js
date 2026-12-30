@@ -1,6 +1,6 @@
 'use strict';
 // Le calcul se fait ici pour que la page reste fluide. Annuler revient à arrêter ce worker.
-importScripts('../vendor/libsodium/libsodium-sumo.js', '../vendor/libsodium/libsodium-wrappers.js', 'zip.js', 'crypto.js');
+importScripts('../vendor/libsodium/libsodium-sumo.js', '../vendor/libsodium/libsodium-wrappers.js', 'zip.js' + location.search, 'crypto.js' + location.search);
 
 self.onmessage = async ({ data: demande }) => {
   try {

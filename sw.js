@@ -1,6 +1,7 @@
 'use strict';
 // Rend le site utilisable hors ligne. Le réseau passe toujours en premier, pour qu'une correction
 // de sécurité arrive dès la visite suivante ; la copie locale ne sert que sans connexion.
+const VERSION_SITE = 'def243b008'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
 const CACHE = 'allencrypt';
 const FICHIERS = [
   './', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
@@ -11,7 +12,12 @@ const FICHIERS = [
 
 self.addEventListener('install', ev => {
   self.skipWaiting();
-  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'no-cache' })))));
+  ev.waitUntil((async () => {
+    const reponses = await Promise.all(FICHIERS.map(f => fetch(`${f}?v=def243b008${VERSION_SITE}`, { cache: 'no-cache' })));
+    if (!reponses.every(r => r.ok)) throw new Error('copie locale incomplète');
+    const cache = await caches.open(CACHE);
+    await Promise.all(FICHIERS.map((f, i) => cache.put(f, reponses[i])));
+  })());
 });
 self.addEventListener('activate', ev => ev.waitUntil(self.clients.claim()));
 

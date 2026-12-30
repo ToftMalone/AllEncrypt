@@ -24,6 +24,14 @@ manipule le fichier et le mot de passe. Si ton hébergeur permet de régler les 
 Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'
 ```
 
+## Après chaque modification
+
+```bash
+node version.js
+```
+
+Sans ça, les navigateurs pourraient mélanger d'anciens et de nouveaux fichiers pendant quelques minutes. Les tests signalent un oubli.
+
 ## Tests
 
 ```bash
