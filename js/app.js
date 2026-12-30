@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'ke0qqoqac30rfpog'; // inscrite par version.js
+const VERSION_SITE = 'vd2iyif6wukkswvu'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -276,11 +276,9 @@ function majCurseur() {
   curseur.style.setProperty('--plein', (n - curseur.min) / (curseur.max - curseur.min));
 }
 
-/** Garde le début déjà tiré et complète : déplacer le curseur ne change pas tout le mot de passe. */
-function generer(debut = '') {
-  const n = $('curseur').valueAsNumber;
+function generer() {
   // 64 divise 256 : tous les signes ont la même chance.
-  genere = debut.slice(0, n) + Array.from(crypto.getRandomValues(new Uint8Array(Math.max(0, n - debut.length))), o => SIGNES[o % 64]).join('');
+  genere = Array.from(crypto.getRandomValues(new Uint8Array($('curseur').valueAsNumber)), o => SIGNES[o % 64]).join('');
   if (!mdp.value) montrerMdp(true);
   mdp.value = genere;
   mesurer();
@@ -290,7 +288,7 @@ function generer(debut = '') {
 mdp.addEventListener('input', () => { mesurer(); erreurMdp(null); });
 $('voir').addEventListener('click', () => montrerMdp(!mdpVisible));
 $('generer').addEventListener('click', () => { generer(); montrerMdp(true); });
-$('curseur').addEventListener('input', () => { majCurseur(); generer(genere); });
+$('curseur').addEventListener('input', () => { majCurseur(); generer(); });
 majCurseur();
 
 $('copier').addEventListener('click', async () => {

@@ -5,11 +5,12 @@
  *
  * Chargé avant l'affichage : la langue suit celle du navigateur (donc en général du système), l'anglais sert aux autres.
  * Dans index.html : data-t="clé" pour un texte, data-t-aria="clé" et data-t-exemple="clé" pour ces attributs.
+ * Dans depose et lacher, \n marque la coupure du titre sur petit écran.
  * Une entrée au pluriel est un objet { one, few, many, other }, choisi par Intl.PluralRules.
  */
 const TEXTES = {
   fr: {
-    depose: 'Dépose tes fichiers', lacher: 'Lâche tout ici', copier: 'Copier le mot de passe',
+    depose: 'Dépose\ntes fichiers', lacher: 'Lâche\ntout ici', copier: 'Copier le mot de passe',
     copie: 'Mot de passe copié', copieImpossible: 'Copie impossible ici',
     bits: { one: '{n} bit', other: '{n} bits' }, caracteres: { one: '{n} caractère', other: '{n} caractères' },
     faible: 'Faible', moyen: 'Moyen', fort: 'Fort',
@@ -49,7 +50,7 @@ const TEXTES = {
     annonce1: 'In early December, US authorities reported weaknesses in some encryption methods, without saying which ones. Their recommendations mostly target public keys.',
     annonceGras: 'AllEncrypt uses neither RSA nor elliptic curves.',
     annonce2: 'It encrypts from your password, with Argon2id and XChaCha20-Poly1305. Today, to our knowledge, nothing published calls them into question.',
-    depose: 'Drop your files', lacher: 'Drop them here', choisir: 'Choose files', progression: 'Progress',
+    depose: 'Drop\nyour files', lacher: 'Drop\nthem here', choisir: 'Choose files', progression: 'Progress',
     indice: 'Hint', mdp: 'Password', voir: 'Show password', force: 'Password strength: ', generer: 'Generate',
     options: 'More options', cacher: 'Hide the name', cacherAide: 'The real name comes back on decryption. The size stays visible.',
     indiceAide: 'Visible to anyone who has the file. Don\'t put the password in it.', indiceExemple: 'The name of our first cat',
@@ -102,7 +103,7 @@ const TEXTES = {
     annonce1: 'Anfang Dezember haben US-Behörden Schwächen in manchen Verschlüsselungen gemeldet, ohne zu sagen, in welchen. Ihre Empfehlungen betreffen vor allem öffentliche Schlüssel.',
     annonceGras: 'AllEncrypt nutzt weder RSA noch elliptische Kurven.',
     annonce2: 'Es verschlüsselt mit deinem Passwort, über Argon2id und XChaCha20-Poly1305. Heute stellt unseres Wissens keine Veröffentlichung sie infrage.',
-    depose: 'Dateien hier ablegen', lacher: 'Jetzt loslassen', choisir: 'Dateien wählen', progression: 'Fortschritt',
+    depose: 'Dateien hier\nablegen', lacher: 'Jetzt\nloslassen', choisir: 'Dateien wählen', progression: 'Fortschritt',
     indice: 'Hinweis', mdp: 'Passwort', voir: 'Passwort anzeigen', force: 'Passwortstärke: ', generer: 'Erzeugen',
     options: 'Mehr Optionen', cacher: 'Namen verbergen', cacherAide: 'Der echte Name kommt beim Entschlüsseln zurück. Die Größe bleibt sichtbar.',
     indiceAide: 'Für alle sichtbar, die die Datei haben. Schreib nicht das Passwort hinein.', indiceExemple: 'Der Name unserer ersten Katze',
@@ -155,7 +156,7 @@ const TEXTES = {
     annonce1: 'A inizio dicembre le autorità americane hanno segnalato debolezze in alcune cifrature, senza dire quali. Le loro raccomandazioni riguardano soprattutto le chiavi pubbliche.',
     annonceGras: 'AllEncrypt non usa né RSA né curve ellittiche.',
     annonce2: 'Cifra a partire dalla tua password, con Argon2id e XChaCha20-Poly1305. Oggi, per quanto ne sappiamo, nulla di pubblicato li mette in discussione.',
-    depose: 'Trascina i tuoi file', lacher: 'Lasciali qui', choisir: 'Scegli i file', progression: 'Avanzamento',
+    depose: 'Trascina\ni tuoi file', lacher: 'Lasciali\nqui', choisir: 'Scegli i file', progression: 'Avanzamento',
     indice: 'Indizio', mdp: 'Password', voir: 'Mostra la password', force: 'Robustezza della password: ', generer: 'Genera',
     options: 'Altre opzioni', cacher: 'Nascondi il nome', cacherAide: 'Il vero nome torna con la decifratura. La dimensione resta visibile.',
     indiceAide: 'Visibile a chiunque abbia il file. Non scriverci la password.', indiceExemple: 'Il nome del nostro primo gatto',
@@ -208,7 +209,7 @@ const TEXTES = {
     annonce1: 'В начале декабря власти США сообщили о слабых местах в некоторых видах шифрования, не уточнив, в каких. Их рекомендации касаются прежде всего открытых ключей.',
     annonceGras: 'AllEncrypt не использует ни RSA, ни эллиптические кривые.',
     annonce2: 'Он шифрует на основе вашего пароля с помощью Argon2id и XChaCha20-Poly1305. Сегодня, насколько нам известно, ни одна публикация не ставит их под сомнение.',
-    depose: 'Перетащите файлы', lacher: 'Отпускайте здесь', choisir: 'Выбрать файлы', progression: 'Выполнение',
+    depose: 'Перетащите\nфайлы', lacher: 'Отпускайте\nздесь', choisir: 'Выбрать файлы', progression: 'Выполнение',
     indice: 'Подсказка', mdp: 'Пароль', voir: 'Показать пароль', force: 'Надёжность пароля: ', generer: 'Создать',
     options: 'Ещё опции', cacher: 'Скрыть имя', cacherAide: 'Имя вернётся при расшифровке. Размер виден всем.',
     indiceAide: 'Её видит любой, у кого есть файл. Не пишите здесь пароль.', indiceExemple: 'Как звали нашего первого кота',
@@ -262,7 +263,7 @@ const TEXTES = {
     annonce1: '12 月初，美国当局通报某些加密方式存在弱点，但没有说明是哪些。他们的建议主要针对公钥加密。',
     annonceGras: 'AllEncrypt 既不使用 RSA，也不使用椭圆曲线。',
     annonce2: '它根据你的密码，用 Argon2id 和 XChaCha20-Poly1305 加密。据我们所知，今天还没有任何公开成果对它们提出质疑。',
-    depose: '把文件拖到这里', lacher: '在这里松手', choisir: '选择文件', progression: '进度',
+    depose: '把文件\n拖到这里', lacher: '在这里\n松手', choisir: '选择文件', progression: '进度',
     indice: '提示', mdp: '密码', voir: '显示密码', force: '密码强度：', generer: '生成',
     options: '更多选项', cacher: '隐藏文件名', cacherAide: '解密后会恢复原文件名。文件大小仍然可见。',
     indiceAide: '任何拿到文件的人都能看到。不要在这里写密码。', indiceExemple: '我们第一只猫的名字',
@@ -315,7 +316,7 @@ const TEXTES = {
     annonce1: '12月初め、米国の当局が一部の暗号方式に弱点があると発表しましたが、どの方式かは明かしていません。勧告の主な対象は公開鍵暗号です。',
     annonceGras: 'AllEncryptはRSAも楕円曲線も使いません。',
     annonce2: 'パスワードをもとに、Argon2idとXChaCha20-Poly1305で暗号化します。今日の時点で、私たちの知る限り、これらを疑問視する公表はありません。',
-    depose: 'ファイルをドロップ', lacher: 'ここで離してください', choisir: 'ファイルを選ぶ', progression: '進行状況',
+    depose: 'ファイルを\nドロップ', lacher: 'ここで離して\nください', choisir: 'ファイルを選ぶ', progression: '進行状況',
     indice: 'ヒント', mdp: 'パスワード', voir: 'パスワードを表示', force: 'パスワードの強さ：', generer: '自動作成',
     options: 'その他の設定', cacher: '名前を隠す', cacherAide: '元の名前は復号すると戻ります。サイズは見えたままです。',
     indiceAide: 'ファイルを持つ人なら誰でも読めます。パスワードは書かないでください。', indiceExemple: '最初に飼った猫の名前',

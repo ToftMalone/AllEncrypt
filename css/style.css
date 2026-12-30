@@ -113,7 +113,11 @@ header nav { display: flex; align-items: center; gap: 8px; }
 [data-etape="fini"] .contour { clip-path: var(--flower); background: var(--p); }
 
 .depot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 0 32px; text-align: center; color: var(--onpc); }
-.depot h1 { font-size: clamp(30px, 8cqw, 42px); line-height: 1.05; font-weight: 700; font-stretch: 110%; letter-spacing: -.02em; text-wrap: balance; }
+/* Une ligne, ou deux si la place manque : la coupure est écrite dans le texte (\n). Si le navigateur la choisissait,
+   le titre changerait de nombre de lignes à l'arrivée de la police. */
+.depot h1 { font-size: clamp(30px, 8cqw, 40px); line-height: 1.05; font-weight: 700; font-stretch: 110%; letter-spacing: -.02em; white-space: nowrap; }
+@container (max-width: 350px) { .depot h1 { white-space: pre; } }
+:lang(ja) .depot h1, :lang(zh) .depot h1 { white-space: pre; } /* la coupure y deviendrait une espace */
 .depot .btn { padding: 0 30px; }
 @container (max-width: 340px) { .depot { gap: 10px; } .depot .btn { height: 48px; padding: 0 22px; } }
 .pct { position: relative; font-size: 60px; font-weight: 700; font-stretch: 110%; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
@@ -363,7 +367,7 @@ label.option { cursor: pointer; }
   .forme { flex: none; width: var(--taille); height: var(--taille); }
   [data-etape="accueil"] .forme { --taille: min(300px, 100dvh - 92px); margin-top: 0; }
   .depot { gap: 8px; padding: 0 20px; }
-  .depot h1 { font-size: 24px; max-width: 7em; }
+  .depot h1 { font-size: 24px; white-space: pre; }
   .depot .btn { height: 44px; padding: 0 20px; }
   [data-etape="calcul"] .forme { --taille: min(220px, 60dvh); }
   [data-etape="fini"] .forme { --taille: min(150px, 40dvh); }
