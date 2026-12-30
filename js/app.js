@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'bc200c1381'; // inscrite par version.js
+const VERSION_SITE = 'vjt1it2evqkkw6dw'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -338,7 +338,7 @@ function travailler(demande) {
         resolve(await AllEncrypt.run(sodium, demande, suivi));
       } catch (e) { echouer(e.code || 'inconnu'); }
     };
-    try { worker = new Worker('js/worker.js?v=bc200c1381' + VERSION_SITE); } catch { return dansLaPage(); }
+    try { worker = new Worker('js/worker.js?v=' + VERSION_SITE); } catch { return dansLaPage(); }
     let pret = false;
     worker.onerror = ev => {
       ev.preventDefault();

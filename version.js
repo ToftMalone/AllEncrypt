@@ -12,13 +12,14 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const lire = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const SUIVIS = ['index.html', 'sw.js', 'js/app.js', 'js/crypto.js', 'js/zip.js', 'js/worker.js', 'js/mots.js', 'css/style.css', 'css/formes.css'];
 const poser = (texte, v) => texte
-  .replace(/(\?v=)[0-9a-f]*/g, `$1${v}`)
-  .replace(/(data-version=")[0-9a-f]*/g, `$1${v}`)
-  .replace(/(const VERSION_SITE = ')[0-9a-f]*/g, `$1${v}`);
+  .replace(/((?:href|src)="[^"?]*\?v=)[0-9a-z]*/g, `$1${v}`)
+  .replace(/(data-version=")[0-9a-z]*/g, `$1${v}`)
+  .replace(/(const VERSION_SITE = ')[0-9a-z]*/g, `$1${v}`);
 
 const empreinte = crypto.createHash('sha256');
 for (const f of SUIVIS) empreinte.update(f + '\0' + poser(lire(f), '') + '\0');
-const version = empreinte.digest('hex').slice(0, 10);
+// 16 caractères, chiffres et lettres minuscules
+const version = BigInt('0x' + empreinte.digest('hex')).toString(36).slice(-16);
 const perimes = SUIVIS.filter(f => poser(lire(f), version) !== lire(f));
 
 if (!process.argv.includes('--verifier')) {
