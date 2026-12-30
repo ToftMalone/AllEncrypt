@@ -176,7 +176,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .option { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid color-mix(in oklab, var(--on) 12%, transparent); opacity: 0; transform: translateY(16px); transition: opacity .2s, transform .3s; }
 .option:last-child { padding-bottom: 20px; }
 .ouverte .option { opacity: 1; transform: none; transition: opacity .4s calc(.08s + var(--rang) * .06s), transform .6s calc(.08s + var(--rang) * .06s) var(--spring); }
-.option:nth-child(1) { --rang: 0; } .option:nth-child(2) { --rang: 1; } .option:nth-child(3) { --rang: 2; } .option:nth-child(4) { --rang: 3; }
+.option:nth-child(1) { --rang: 0; } .option:nth-child(2) { --rang: 1; } .option:nth-child(3) { --rang: 2; }
 .option small { display: block; color: var(--onv); font-size: 14px; line-height: 1.4; }
 .ligne { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
 label.option { cursor: pointer; }
@@ -184,13 +184,6 @@ label.option { cursor: pointer; }
 .bascule::before { content: ''; position: absolute; top: 5px; left: 5px; width: 22px; height: 22px; background: var(--s); clip-path: var(--squircle); transition: transform .45s var(--fast), clip-path .5s var(--spring); }
 .bascule:checked { background: var(--p); }
 .bascule:checked::before { background: var(--onp); transform: translateX(20px) rotate(90deg); clip-path: var(--cookie); }
-#resistance { width: 100%; height: 32px; margin: 0; accent-color: var(--p); cursor: pointer; }
-.niveau-resistance { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
-/* La forme se hérisse à mesure que la résistance monte. */
-.cran { width: 28px; height: 28px; background: var(--p); clip-path: var(--squircle); transition: clip-path .7s var(--spring), transform .7s var(--spring); }
-.cran[data-niveau="1"] { clip-path: var(--clover); transform: rotate(45deg); }
-.cran[data-niveau="2"] { clip-path: var(--flower); transform: rotate(135deg) scale(1.1); }
-.cran[data-niveau="3"] { clip-path: var(--burst); transform: rotate(270deg) scale(1.25); }
 .cle { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .cle .btn { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .cle svg { flex: none; }

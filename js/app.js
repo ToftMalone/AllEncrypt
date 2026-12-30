@@ -276,18 +276,8 @@ function copierAncien(texte) {
 
 /* ---------- Options ---------- */
 
-const NOMS_NIVEAUX = ['Normale', 'Renforcée', 'Élevée', 'Maximale'];
-const niveau = () => Number($('resistance').value);
-
 function majOptions() {
-  const n = niveau(), { facteur } = AllEncrypt.NIVEAUX[n];
-  $('resistance-nom').textContent = NOMS_NIVEAUX[n];
-  $('resistance').setAttribute('aria-valuetext', NOMS_NIVEAUX[n]);
-  $('cran').dataset.niveau = n;
-  $('resistance-aide').textContent = n
-    ? `${facteur} fois plus long à deviner, mais aussi à ouvrir. Un mot généré de plus ferait bien mieux : 2048 fois.`
-    : 'Convient à un mot de passe fort. À augmenter si le tien est court.';
-  const actives = [$('cacher-nom').checked, n > 0, !!etat.cle, !!$('indice').value.trim()].filter(Boolean).length;
+  const actives = [$('cacher-nom').checked, !!etat.cle, !!$('indice').value.trim()].filter(Boolean).length;
   $('options-compte').textContent = actives ? pluriel(actives, 'active') : '';
 }
 
@@ -305,14 +295,13 @@ function deplierOptions(ouvert) {
 
 function viderOptions() {
   $('cacher-nom').checked = false;
-  $('resistance').value = 0;
   $('indice').value = '';
   deplierOptions(false);
   choisirCle(null);
 }
 
 $('options-titre').addEventListener('click', () => deplierOptions(!$('options').classList.contains('ouverte')));
-for (const id of ['cacher-nom', 'resistance', 'indice']) $(id).addEventListener('input', () => { majOptions(); erreurMdp(null); });
+for (const id of ['cacher-nom', 'indice']) $(id).addEventListener('input', () => { majOptions(); erreurMdp(null); });
 $('choisir-cle').addEventListener('click', () => $('selecteur-cle').click());
 $('retirer-cle').addEventListener('click', () => { choisirCle(null); erreurMdp(null); $('choisir-cle').focus(); });
 $('selecteur-cle').addEventListener('change', ev => {
@@ -404,7 +393,7 @@ $('formulaire').addEventListener('submit', async ev => {
 
   const celleCi = tache = travailler({
     mode: chiffrer ? 'encrypt' : 'decrypt', fichiers, groupe,
-    options: { motDePasse: mdp.value, niveau: niveau(), fichierCle: cle, indice, nom: cache ? nom : '' }
+    options: { motDePasse: mdp.value, fichierCle: cle, indice, nom: cache ? nom : '' }
   });
   try {
     const { blob, nom: nomCache } = await celleCi.promesse;

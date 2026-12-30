@@ -36,13 +36,14 @@ const AllEncrypt = (() => {
   const CHUNK = 1024 * 1024;
   const INDICE_MAX = 1024, PRIVE_MAX = 65536, BOURRAGE = 256;
   const MIO = 1024 * 1024;
+  // La page n'utilise que le niveau 0. Les autres servent à ouvrir les fichiers créés quand on pouvait le choisir.
   // L'indice du niveau est écrit dans les fichiers : on peut en ajouter à la fin, jamais en changer un.
   // 256 Mio au plus, pour qu'un téléphone puisse ouvrir le fichier.
   const NIVEAUX = [
-    { passes: 3, memoire: 128 * MIO, facteur: 1 },
-    { passes: 6, memoire: 256 * MIO, facteur: 4 },
-    { passes: 12, memoire: 256 * MIO, facteur: 8 },
-    { passes: 24, memoire: 256 * MIO, facteur: 16 }
+    { passes: 3, memoire: 128 * MIO },
+    { passes: 6, memoire: 256 * MIO },
+    { passes: 12, memoire: 256 * MIO },
+    { passes: 24, memoire: 256 * MIO }
   ];
 
   class CryptoError extends Error {

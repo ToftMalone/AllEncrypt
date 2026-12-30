@@ -96,11 +96,6 @@
 <input type="checkbox" role="switch" class="bascule" id="cacher-nom" aria-describedby="cacher-nom-aide">
 </label>
 <div class="option">
-<div class="ligne"><label for="resistance"><strong>Résistance</strong></label><span class="niveau-resistance"><span id="resistance-nom">Normale</span><span class="cran" id="cran" aria-hidden="true"></span></span></div>
-<input type="range" id="resistance" min="0" max="3" step="1" value="0" aria-describedby="resistance-aide">
-<small id="resistance-aide"></small>
-</div>
-<div class="option">
 <strong id="cle-titre">Fichier-clé</strong>
 <small>Il faudra le mot de passe et ce fichier, resté intact. Si tu en perds un, tout est perdu.</small>
 <div id="cle-place-chiffrer">
@@ -155,7 +150,7 @@
 <h2 id="titre-guide">Ton fichier ne quitte jamais ton appareil</h2>
 <ol class="etapes">
 <li><div class="numero n1" aria-hidden="true">1</div><div><h3>Le site reconnaît ton fichier</h3><p>Un fichier chiffré par AllEncrypt commence par une signature. Si elle est là, le site déchiffre. Sinon, il chiffre.</p></div></li>
-<li><div class="numero n2" aria-hidden="true">2</div><div><h3>Ton mot de passe devient une clé</h3><p>Argon2id le transforme en clé de chiffrement. Le calcul est volontairement lourd, pour ralentir quelqu’un qui essaierait des milliers de mots de passe. L’option Résistance l’alourdit encore.</p></div></li>
+<li><div class="numero n2" aria-hidden="true">2</div><div><h3>Ton mot de passe devient une clé</h3><p>Argon2id le transforme en clé de chiffrement. Le calcul est volontairement lourd, pour ralentir quelqu’un qui essaierait des milliers de mots de passe.</p></div></li>
 <li><div class="numero n3" aria-hidden="true">3</div><div><h3>Le fichier est chiffré morceau par morceau</h3><p>XChaCha20-Poly1305 rend le contenu illisible et repère la moindre modification. Le résultat est un fichier .enc, que tu gardes ou que tu envoies où tu veux.</p></div></li>
 </ol>
 <section class="questions">
