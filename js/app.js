@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'vjt1it2evqkkw6dw'; // inscrite par version.js
+const VERSION_SITE = '0ymd0e2wpp76ftej'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -12,7 +12,7 @@ try {
 } catch { /* stockage bloqué : le message ci-dessous prend le relais */ }
 if (!memeVersion) {
   const alerte = document.getElementById('alerte-accueil');
-  alerte.textContent = 'Le site vient d\'être mis à jour. Recharge la page dans quelques minutes.';
+  alerte.textContent = t('misAJour');
   alerte.hidden = false;
   throw new Error('versions différentes');
 }
@@ -26,17 +26,6 @@ const VIDE = {
 let etat = { ...VIDE };
 let tache = null; // calcul en cours, avec sa fonction annuler()
 let url = null; // adresse blob: du résultat
-
-const ERREURS = {
-  motdepasse: ['Mot de passe incorrect.', 'Vérifie les majuscules et les tirets, puis réessaie.'],
-  altere: ['Fichier modifié ou incomplet.', 'Le déchiffrement s\'est arrêté. Demande ou récupère une nouvelle copie.'],
-  version: ['Version inconnue.', 'Ce fichier vient d\'une autre version d\'AllEncrypt, ou il est abîmé.'],
-  lecture: ['Fichier illisible.', 'Il a peut-être été déplacé ou modifié. Annule, puis choisis-le à nouveau.'],
-  memoire: ['Mémoire insuffisante.', 'Ferme quelques onglets, puis réessaie.'],
-  indice: ['L\'indice contient ton mot de passe.', 'Tout le monde pourrait le lire. Change l\'indice.'],
-  taille: ['Fichier trop gros pour ce navigateur.', 'Libère de l\'espace disque, ou essaie hors navigation privée.'],
-  inconnu: ['Quelque chose a échoué.', 'Recharge la page, puis réessaie.']
-};
 
 /* ---------- Affichage ---------- */
 
@@ -54,7 +43,7 @@ function erreurAccueil(texte) {
 }
 
 function erreurMdp(code) {
-  const [titre, conseil] = ERREURS[code] || ['', ''];
+  const [titre, conseil] = t('erreurs')[code] || ['', ''];
   document.body.classList.toggle('erreur', !!code);
   mdp.setAttribute('aria-invalid', String(code === 'motdepasse'));
   $('alerte-mdp').hidden = !code;
@@ -66,7 +55,7 @@ function erreurMdp(code) {
 
 function survoler(actif) {
   document.body.classList.toggle('survol', actif);
-  $('titre-depot').textContent = actif ? 'Lâche tout ici' : 'Dépose tes fichiers';
+  $('titre-depot').textContent = t(actif ? 'lacher' : 'depose');
 }
 
 function avancer(p) {
@@ -87,18 +76,18 @@ function montrerMdp(visible) {
 }
 
 function taille(octets) {
-  const unites = ['octets', 'Ko', 'Mo', 'Go', 'To'];
+  const unites = t('unites');
   let n = octets, i = 0;
   while (n >= 1023.95 && i < unites.length - 1) { n /= 1024; i++; }
-  const unite = i === 0 && octets < 2 ? 'octet' : unites[i];
-  return n.toLocaleString('fr-FR', { maximumFractionDigits: i && n < 100 ? 1 : 0 }) + ' ' + unite;
+  const unite = i === 0 && octets < 2 ? t('octet') : unites[i];
+  return n.toLocaleString(LANGUE, { maximumFractionDigits: i && n < 100 ? 1 : 0 }) + ' ' + unite;
 }
 
 function nomDeSortie(nom, chiffrer) {
   if (chiffrer) return nom + '.enc';
   // Un second téléchargement donne « photo.jpg (1).enc », « photo.jpg 2.enc » ou « photo.jpg-1.enc »
   // selon le navigateur : le numéro passe avant l'extension.
-  return nom.replace(/\.enc$/i, '').replace(/^(.+)(\.(?=[^. ()-]*[a-z])[^. ()-]+)( ?\(\d+\)|[ -]\d{1,2})$/i, '$1$3$2') || 'fichier';
+  return nom.replace(/\.enc$/i, '').replace(/^(.+)(\.(?=[^. ()-]*[a-z])[^. ()-]+)( ?\(\d+\)|[ -]\d{1,2})$/i, '$1$3$2') || t('nomFichier');
 }
 
 /* ---------- Annonce temporaire ---------- */
@@ -125,8 +114,6 @@ guide.addEventListener('click', ev => {
 
 /* ---------- Choix du fichier ---------- */
 
-const pluriel = (n, mot) => `${n.toLocaleString('fr-FR')} ${mot}${n > 1 ? 's' : ''}`;
-
 let lecture = 0;
 /** @param {{chemin: string, fichier: File}[]} fichiers  chemin : nom dans le .zip */
 async function charger(fichiers) {
@@ -138,28 +125,28 @@ async function charger(fichiers) {
     // Dans un groupe, seuls les .enc valent la peine d'être vérifiés.
     infos = await Promise.all((groupe ? fichiers.filter(f => /\.enc$/i.test(f.chemin)) : fichiers).map(f => AllEncrypt.inspect(f.fichier)));
   } catch {
-    if (numero === lecture) erreurAccueil('Impossible de lire ce que tu as choisi. Vérifie que ce n\'est pas un dossier, puis réessaie.');
+    if (numero === lecture) erreurAccueil(t('illisible'));
     return;
   }
   if (numero !== lecture || etat.etape !== 'accueil') return;
 
   const dejaChiffres = infos.filter(i => i.chiffre).length;
   if (groupe && dejaChiffres === fichiers.length) {
-    return erreurAccueil('Ces fichiers sont déjà chiffrés. Pour les déchiffrer, ouvre-les un par un.');
+    return erreurAccueil(t('tousChiffres'));
   }
   const info = groupe ? null : infos[0], chiffrer = groupe || !info.chiffre;
-  const nom = groupe ? 'fichiers.zip' : fichiers[0].chemin;
+  const nom = groupe ? t('nomFichiers') + '.zip' : fichiers[0].chemin;
   const octets = fichiers.reduce((n, f) => n + f.fichier.size, 0);
-  const affiche = groupe ? pluriel(fichiers.length, 'fichier') : nom;
+  const affiche = groupe ? t('fichiers', { n: fichiers.length }) : nom;
 
   for (const el of document.querySelectorAll('[data-nom]')) el.textContent = affiche;
   $('taille').textContent = taille(octets);
-  $('detecte').textContent = chiffrer ? 'À chiffrer' : 'Déjà chiffré, à déchiffrer';
-  const avis = dejaChiffres && groupe ? `${pluriel(dejaChiffres, 'fichier')} déjà chiffré${dejaChiffres > 1 ? 's' : ''} dans le lot : le mot de passe d'origine restera nécessaire.`
-    : chiffrer && !groupe && /\.enc([ -]?\(?\d+\)?)?$/i.test(nom) ? 'Ce fichier .enc n\'est pas reconnu : il est abîmé ou vient d\'un autre outil. Tu peux seulement le chiffrer à nouveau.' : '';
+  $('detecte').textContent = t(chiffrer ? 'aChiffrer' : 'aDechiffrer');
+  const avis = dejaChiffres && groupe ? t('dejaDansLot', { n: dejaChiffres })
+    : chiffrer && !groupe && /\.enc([ -]?\(?\d+\)?)?$/i.test(nom) ? t('encInconnu') : '';
   $('avis').textContent = avis;
   $('avis').hidden = !avis;
-  $('lancer').textContent = chiffrer ? 'Chiffrer' : 'Déchiffrer';
+  $('lancer').textContent = t(chiffrer ? 'chiffrer' : 'dechiffrer');
   $('force').hidden = $('rappel').hidden = $('options').hidden = !chiffrer;
   $('indice-texte').textContent = info?.indice || '';
   $('indice-recu').hidden = !info?.indice;
@@ -176,6 +163,8 @@ function viserMdp() {
 function recommencer() {
   tache?.annuler();
   tache = null;
+  $('choisir-ou').hidden = true;
+  oublierEnvoi();
   if (url) URL.revokeObjectURL(url);
   url = null;
   mdp.value = '';
@@ -183,7 +172,7 @@ function recommencer() {
   mesurer();
   viderOptions();
   erreurMdp(null);
-  $('copier').textContent = 'Copier le mot de passe';
+  $('copier').textContent = t('copier');
   aller('accueil', VIDE);
   $('choisir').focus();
 }
@@ -224,13 +213,13 @@ addEventListener('drop', ev => {
   survoler(false);
   if (etat.etape !== 'accueil' || guide.open) return;
   const { files, items } = ev.dataTransfer;
-  if ([...items].some(i => i.webkitGetAsEntry?.()?.isDirectory)) return erreurAccueil('Les dossiers ne sont pas acceptés. Dépose directement les fichiers.');
+  if ([...items].some(i => i.webkitGetAsEntry?.()?.isDirectory)) return erreurAccueil(t('pasDeDossier'));
   if (files.length) charger(sansDoublons([...files]));
 });
 
 /* ---------- Mot de passe ---------- */
 
-const COURANTS = ['motdepasse', 'password', 'azerty', 'qwerty', 'qwertz', 'bonjour', 'soleil', 'chocolat', 'doudou', 'loulou', 'jetaime', 'iloveyou', 'marseille', 'admin', 'allencrypt'];
+const COURANTS = ['motdepasse', 'password', 'azerty', 'qwerty', 'qwertz', 'bonjour', 'soleil', 'chocolat', 'doudou', 'loulou', 'jetaime', 'iloveyou', 'marseille', 'passwort', 'hallo', 'letmein', 'welcome', 'dragon', 'ciao', 'privet', 'admin', 'allencrypt'];
 const RANGEES = 'azertyuiop qsdfghjklm wxcvbn qwertyuiop asdfghjkl zxcvbnm abcdefghijklmnopqrstuvwxyz 01234567890';
 const SUITES = RANGEES + ' ' + [...RANGEES].reverse().join('');
 
@@ -257,14 +246,15 @@ function mesurer() {
   );
   const score = Math.min(1, utile / 18);
   $('jauge').style.width = score * 100 + '%';
-  const niveau = !mot ? '' : score < .45 ? 'Faible' : score < .85 ? 'Moyen' : 'Fort';
+  const niveau = !mot ? '' : score < .45 ? t('faible') : score < .85 ? t('moyen') : t('fort');
   if ($('niveau').textContent !== niveau) $('niveau').textContent = niveau; // annoncé seulement s'il change
   $('lancer').disabled = !mdp.value;
 }
 
 function motAuHasard() {
   const n = crypto.getRandomValues(new Uint32Array(1))[0];
-  return MOTS[n % MOTS.length]; // 2048 divise 2^32 : tous les mots ont la même chance
+  const liste = MOTS[LANGUE] ?? MOTS.en;
+  return liste[n % liste.length]; // 2048 divise 2^32 : tous les mots ont la même chance
 }
 
 mdp.addEventListener('input', () => { mesurer(); erreurMdp(null); });
@@ -280,7 +270,7 @@ $('copier').addEventListener('click', async () => {
   let ok = true;
   try { await navigator.clipboard.writeText(mdp.value); }
   catch { ok = copierAncien(mdp.value); }
-  $('copier').textContent = ok ? 'Mot de passe copié' : 'Copie impossible ici';
+  $('copier').textContent = t(ok ? 'copie' : 'copieImpossible');
 });
 
 // navigator.clipboard n'existe qu'en https ou sur localhost.
@@ -296,7 +286,7 @@ function copierAncien(texte) {
 
 function majOptions() {
   const actives = [$('cacher-nom').checked, !!$('indice').value.trim()].filter(Boolean).length;
-  $('options-compte').textContent = actives ? pluriel(actives, 'active') : '';
+  $('options-compte').textContent = actives ? t('actives', { n: actives }) : '';
 }
 
 function deplierOptions(ouvert) {
@@ -318,8 +308,12 @@ majOptions();
 
 /* ---------- Calcul ---------- */
 
-/** Lance le travail dans un worker, ou dans la page si le navigateur le refuse (ouverture en file://). */
-function travailler(demande) {
+/**
+ * Lance le travail dans un worker, ou dans la page si le navigateur le refuse (ouverture en file://).
+ * choisirSortie : appelée pour les gros résultats, une fois le mot de passe vérifié.
+ */
+function travailler(demande, choisirSortie) {
+  const phases = { groupe: t('phaseGroupe'), cle: t('phaseCle'), contenu: demande.direct ? t('phaseDirect') : '' };
   let annule = false, worker = null;
   const promesse = new Promise((resolve, reject) => {
     const echouer = code => reject(Object.assign(new Error(code), { code }));
@@ -328,7 +322,8 @@ function travailler(demande) {
         if (annule) throw new Error('annulé'); // interrompt aussi le calcul fait dans la page
         avancer(p);
       },
-      phase(nom) { if (!annule && $('phase').textContent !== PHASES[nom]) $('phase').textContent = PHASES[nom]; }
+      phase(nom) { if (!annule && $('phase').textContent !== phases[nom]) $('phase').textContent = phases[nom]; },
+      sortie: choisirSortie
     };
     const dansLaPage = async () => {
       try {
@@ -345,22 +340,31 @@ function travailler(demande) {
       worker.terminate();
       if (pret) echouer('inconnu'); else if (!annule) dansLaPage();
     };
-    worker.onmessage = ({ data }) => {
+    worker.onmessage = async ({ data }) => {
+      if (annule && !data.resultat && !data.erreur) return;
       if (data.pret) {
         pret = true;
         worker.postMessage(demande);
       } else if ('progres' in data) suivi.progres(data.progres);
       else if (data.phase) suivi.phase(data.phase);
+      else if (data.sortie) {
+        const sortie = await choisirSortie(data.sortie);
+        worker.postMessage({ sortie }, sortie.port ? [sortie.port] : []);
+      }
       else {
         worker.terminate();
         if (data.resultat) resolve(data.resultat); else echouer(data.erreur);
       }
     };
   });
-  return { promesse, annuler() { annule = true; worker?.terminate(); } };
+  return { promesse, annuler() {
+    annule = true;
+    if (!worker) return;
+    // Un gros résultat est peut-être en cours d'écriture : on laisse au worker le temps de l'abandonner proprement.
+    if (demande.direct) worker.postMessage({ annuler: true });
+    setTimeout(() => worker.terminate(), demande.direct ? 3000 : 0);
+  } };
 }
-
-const PHASES = { groupe: 'Regroupement des fichiers', cle: 'Calcul de la clé', contenu: '' };
 
 const scripts = {};
 function charge(src) {
@@ -372,6 +376,82 @@ function charge(src) {
     document.head.append(s);
   });
 }
+
+/* ---------- Gros résultats, écrits directement sur le disque (voir sortie.js) ---------- */
+
+const GROS = 500 * 1024 * 1024; // au-delà, un Blob risquerait de dépasser ce que le navigateur accorde
+const attendre = ms => new Promise(r => setTimeout(r, ms));
+
+/** Choisit la meilleure façon d'enregistrer ce que ce navigateur sait faire. */
+async function choisirSortie(nom, octets) {
+  if (window.showSaveFilePicker) {
+    const fichier = await demanderFichier(nom);
+    if (fichier) return { fichier };
+  }
+  // Safari ne sait pas télécharger ce que fournit un service worker.
+  if (!navigator.vendor.startsWith('Apple')) {
+    const port = await ouvrirEnvoi(nom, octets);
+    if (port) return { port };
+  }
+  return { nom: reserve = PREFIXE_RESERVE + Date.now() };
+}
+
+/** Le navigateur n'ouvre sa fenêtre qu'après un clic récent : sinon, ou si elle est refermée, un bouton la rouvre. */
+async function demanderFichier(nom) {
+  const bouton = $('choisir-ou');
+  if (navigator.userActivation?.isActive) {
+    try { return await showSaveFilePicker({ suggestedName: nom }); } catch { /* le bouton prend le relais */ }
+  }
+  $('phase').textContent = t('phaseOu');
+  bouton.hidden = false;
+  try {
+    for (;;) {
+      await new Promise(r => bouton.addEventListener('click', r, { once: true }));
+      try { return await showSaveFilePicker({ suggestedName: nom }); }
+      catch (e) { if (e.name !== 'AbortError') return null; }
+    }
+  } finally { bouton.hidden = true; }
+}
+
+let cadre = null, signal = 0;
+/** Demande au service worker de servir le résultat comme un téléchargement. Renvoie le port où l'écrire. */
+async function ouvrirEnvoi(nom, octets) {
+  if (!navigator.serviceWorker) return null;
+  const actif = (await Promise.race([navigator.serviceWorker.ready, attendre(4000)]))?.active;
+  if (!actif) return null;
+  const { port1, port2 } = new MessageChannel(), id = crypto.randomUUID();
+  const pret = new Promise(r => { port1.onmessage = () => r(true); });
+  actif.postMessage({ telechargement: id, nom, taille: octets }, [port2]);
+  if (!await Promise.race([pret, attendre(2000)])) return null; // ancienne version du service worker
+  port1.onmessage = null;
+  oublierEnvoi();
+  cadre = document.createElement('iframe');
+  cadre.hidden = true;
+  cadre.src = 'telechargement/' + id;
+  document.body.append(cadre);
+  // Sans nouvelles de la page, le navigateur arrêterait le service worker, et le téléchargement avec lui.
+  signal = setInterval(() => actif.postMessage('actif'), 8000);
+  return port1;
+}
+
+function oublierEnvoi() {
+  clearInterval(signal);
+  cadre?.remove();
+  cadre = null;
+  const nom = reserve;
+  reserve = '';
+  if (nom) navigator.storage.getDirectory().then(d => d.removeEntry(nom)).catch(() => {});
+}
+
+// Résultats laissés dans l'espace réservé au site par une page fermée trop tôt.
+const PREFIXE_RESERVE = 'resultat-';
+let reserve = '';
+(async () => {
+  const dossier = await navigator.storage?.getDirectory?.();
+  for await (const nom of dossier?.keys() ?? []) {
+    if (nom.startsWith(PREFIXE_RESERVE) && Date.now() - nom.slice(PREFIXE_RESERVE.length) > 86400000) await dossier.removeEntry(nom);
+  }
+})().catch(() => {});
 
 $('formulaire').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -385,39 +465,46 @@ $('formulaire').addEventListener('submit', async ev => {
   erreurMdp(null);
   avancer(0);
   $('phase').textContent = '';
-  $('titre-calcul').textContent = chiffrer ? 'Chiffrement en cours' : 'Déchiffrement en cours';
+  $('titre-calcul').textContent = t(chiffrer ? 'chiffrement' : 'dechiffrement');
   aller('calcul');
   $('titre-calcul').focus();
 
+  const nomAleatoire = cache ? nomAuHasard() : '';
+  const nomFinal = nomCache => nomAleatoire || (nomCache ? nomSur(nomCache) : nomDeSortie(nom, chiffrer));
+  const direct = etat.taille > GROS;
+  let sortie = {};
+
   const celleCi = tache = travailler({
-    mode: chiffrer ? 'encrypt' : 'decrypt', fichiers, groupe,
+    mode: chiffrer ? 'encrypt' : 'decrypt', fichiers, groupe, direct,
     options: { motDePasse: mdp.value, indice, nom: cache ? nom : '' }
-  });
+  }, async infos => sortie = await choisirSortie(nomFinal(infos.nom), infos.taille));
   try {
     const { blob, nom: nomCache } = await celleCi.promesse;
     if (tache !== celleCi) return; // annulé entre-temps
-    url = URL.createObjectURL(blob);
-    const nomSortie = cache ? nomAuHasard() : nomCache ? nomSur(nomCache) : nomDeSortie(nom, chiffrer);
-    $('titre-fini').textContent = !chiffrer ? 'Fichier déchiffré' : groupe ? 'Fichiers chiffrés' : 'Fichier chiffré';
-    $('nom-sortie').textContent = nomSortie;
-    aller('fini', { nomSortie });
+    if (blob) url = URL.createObjectURL(blob);
+    const nomSortie = sortie.fichier?.name || nomFinal(nomCache);
+    $('titre-fini').textContent = t(!chiffrer ? 'finiDechiffre' : groupe ? 'finiChiffres' : 'finiChiffre');
+    // Sans Blob, le fichier est déjà sur le disque : il n'y a plus rien à télécharger.
+    $('nom-sortie').textContent = blob ? nomSortie : t(sortie.fichier ? 'enregistre' : 'telecharge', { nom: nomSortie });
+    $('telecharger').hidden = !blob;
+    aller('fini', { nomSortie, telecharge: !blob });
     $('titre-fini').focus();
   } catch (e) {
     if (tache !== celleCi) return;
     aller('mdp');
-    erreurMdp(ERREURS[e.code] ? e.code : 'inconnu');
+    erreurMdp(t('erreurs')[e.code] ? e.code : 'inconnu');
     viserMdp();
   }
   tache = null;
 });
 
 function nomAuHasard() {
-  return 'fichier-' + Array.from(crypto.getRandomValues(new Uint8Array(3)), o => o.toString(16).padStart(2, '0')).join('') + '.enc';
+  return t('nomFichier') + '-' + Array.from(crypto.getRandomValues(new Uint8Array(3)), o => o.toString(16).padStart(2, '0')).join('') + '.enc';
 }
 
 /** Le nom caché vient du fichier reçu : on retire les chemins et les caractères invisibles, qui pourraient tromper. */
 function nomSur(nom) {
-  return nom.split(/[\\/]/).pop().replace(/[\p{Cc}\p{Cf}]/gu, '').trim() || 'fichier';
+  return nom.split(/[\\/]/).pop().replace(/[\p{Cc}\p{Cf}]/gu, '').trim() || t('nomFichier');
 }
 
 $('telecharger').addEventListener('click', () => {

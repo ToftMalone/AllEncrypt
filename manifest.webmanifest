@@ -2,8 +2,6 @@
   "id": "./",
   "name": "AllEncrypt",
   "short_name": "AllEncrypt",
-  "description": "Chiffre et déchiffre tes fichiers avec un mot de passe, sans les envoyer nulle part.",
-  "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

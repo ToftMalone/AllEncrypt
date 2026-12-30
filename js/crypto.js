@@ -38,7 +38,7 @@ const AllEncrypt = (() => {
   const PASSES = 3, MEMOIRE = 128 * MIO;
 
   class CryptoError extends Error {
-    /** @param {'motdepasse'|'altere'|'version'|'lecture'|'memoire'|'taille'} code */
+    /** @param {'motdepasse'|'altere'|'version'|'lecture'|'memoire'} code */
     constructor(code) { super(code); this.code = code; }
   }
 
@@ -74,26 +74,6 @@ const AllEncrypt = (() => {
     } catch { throw new CryptoError('memoire'); }
   }
 
-  /** Regroupe la sortie en Blobs, que le navigateur peut ranger sur le disque au lieu de la mémoire. */
-  function collector() {
-    const blobs = [];
-    let parts = [];
-    // Faute de place, un navigateur peut créer sans erreur un Blob illisible : on relit un octet pour le savoir.
-    const check = async blob => {
-      try { await blob.slice(0, 1).arrayBuffer(); } catch { throw new CryptoError('taille'); }
-      return blob;
-    };
-    const flush = async () => {
-      const blob = new Blob(parts);
-      parts = [];
-      blobs.push(await check(blob));
-    };
-    return {
-      async add(bytes) { parts.push(bytes); if (parts.length === 32) await flush(); },
-      async finish() { await flush(); return check(new Blob(blobs, { type: 'application/octet-stream' })); }
-    };
-  }
-
   function encodePrivate(nom) {
     const json = new TextEncoder().encode(JSON.stringify(nom ? { nom } : {}));
     const bytes = new Uint8Array(Math.ceil(json.length / BOURRAGE) * BOURRAGE).fill(0x20);
@@ -104,8 +84,10 @@ const AllEncrypt = (() => {
   /**
    * @param {{motDePasse: string, indice?: string, nom?: string}} options
    *   nom : nom d'origine à enregistrer, chiffré, dans le fichier
+   * @param {(infos: {nom: string, taille: number}) => Promise<object>} ouvrir
+   *   donne la sortie (voir sortie.js), une fois la clé calculée ; reçoit la taille exacte du résultat
    */
-  async function encrypt(sodium, file, { motDePasse, indice = '', nom = '' }, onProgress = () => {}) {
+  async function encrypt(sodium, file, { motDePasse, indice = '', nom = '' }, onProgress = () => {}, ouvrir = Sorties.blob) {
     const salt = sodium.randombytes_buf(SALT);
     const hint = new TextEncoder().encode(indice);
     if (hint.length > INDICE_MAX) throw new RangeError('indice trop long');
@@ -127,20 +109,24 @@ const AllEncrypt = (() => {
     prefix.set(salt, FIXE + hint.length);
     prefix.set(header, FIXE + hint.length + SALT);
 
-    const out = collector();
-    await out.add(prefix);
-    await out.add(push(prive, prefix, MESSAGE));
-    let pos = 0;
-    do { // au moins un morceau, même pour un fichier vide
-      const end = Math.min(pos + CHUNK, file.size);
-      await out.add(push(await read(file, pos, end), null, end === file.size ? FINAL : MESSAGE));
-      pos = end;
-      onProgress(file.size ? pos / file.size : 1);
-    } while (pos < file.size);
-    return { blob: await out.finish() };
+    const debut = push(prive, prefix, MESSAGE);
+    const morceaux = Math.max(1, Math.ceil(file.size / CHUNK));
+    const out = await ouvrir({ nom: '', taille: prefix.length + debut.length + file.size + morceaux * OVERHEAD });
+    return ecrire(out, async () => {
+      await out.add(prefix);
+      await out.add(debut);
+      let pos = 0;
+      do { // au moins un morceau, même pour un fichier vide
+        const end = Math.min(pos + CHUNK, file.size);
+        await out.add(push(await read(file, pos, end), null, end === file.size ? FINAL : MESSAGE));
+        pos = end;
+        onProgress(file.size ? pos / file.size : 1);
+      } while (pos < file.size);
+      return { blob: await out.finish() };
+    });
   }
 
-  async function decrypt(sodium, file, { motDePasse }, onProgress = () => {}) {
+  async function decrypt(sodium, file, { motDePasse }, onProgress = () => {}, ouvrir = Sorties.blob) {
     const info = await inspect(file);
     if (!info.chiffre) throw new CryptoError('altere');
     if (info.version !== undefined && info.version !== 1 && info.version !== 2 || info.reserve) throw new CryptoError('version');
@@ -159,28 +145,42 @@ const AllEncrypt = (() => {
     if (!prive) throw new CryptoError('motdepasse');
     const { nom = '' } = info.version === 1 ? {} : JSON.parse(new TextDecoder().decode(prive.message));
 
-    const out = collector();
-    while (pos < file.size) {
-      const end = Math.min(pos + CHUNK + OVERHEAD, file.size);
-      if (end - pos < OVERHEAD) throw new CryptoError('altere');
-      const chunk = pull(await read(file, pos, end), null);
-      const isLast = end === file.size;
-      if (!chunk || (chunk.tag === sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL) !== isLast) {
-        throw new CryptoError('altere');
+    const morceaux = Math.ceil((file.size - pos) / (CHUNK + OVERHEAD));
+    const out = await ouvrir({ nom: String(nom), taille: Math.max(0, file.size - pos - morceaux * OVERHEAD) });
+    return ecrire(out, async () => {
+      while (pos < file.size) {
+        const end = Math.min(pos + CHUNK + OVERHEAD, file.size);
+        if (end - pos < OVERHEAD) throw new CryptoError('altere');
+        const chunk = pull(await read(file, pos, end), null);
+        const isLast = end === file.size;
+        if (!chunk || (chunk.tag === sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL) !== isLast) {
+          throw new CryptoError('altere');
+        }
+        await out.add(chunk.message);
+        pos = end;
+        onProgress(pos / file.size);
       }
-      await out.add(chunk.message);
-      pos = end;
-      onProgress(pos / file.size);
+      return { blob: await out.finish(), nom: String(nom) };
+    });
+  }
+
+  /** En cas d'échec, abandonne ce qui est déjà écrit avant de transmettre l'erreur. */
+  async function ecrire(out, travail) {
+    try { return await travail(); }
+    catch (e) {
+      try { await out.abort(); } catch { /* l'erreur d'origine compte plus */ }
+      throw e;
     }
-    return { blob: await out.finish(), nom: String(nom) };
   }
 
   /**
    * Travail complet demandé par la page, dans le worker ou non.
-   * @param {{mode: 'encrypt'|'decrypt', fichiers: {chemin: string, fichier: File}[], groupe: boolean, options: object}} demande
-   * @param {{progres: (p: number) => void, phase: (nom: 'groupe'|'cle'|'contenu') => void}} suivi
+   * @param {{mode: 'encrypt'|'decrypt', fichiers: {chemin: string, fichier: File}[], groupe: boolean, direct: boolean, options: object}} demande
+   *   direct : le résultat est trop gros pour un Blob, suivi.sortie() dit où l'écrire
+   * @param {{progres: (p: number) => void, phase: (nom: 'groupe'|'cle'|'contenu') => void,
+   *   sortie: (infos: {nom: string, taille: number}) => Promise<object>}} suivi
    */
-  async function run(sodium, { mode, fichiers, groupe, options }, { progres, phase }) {
+  async function run(sodium, { mode, fichiers, groupe, direct, options }, { progres, phase, sortie }) {
     let source = fichiers[0].fichier, debut = 0;
     if (groupe) {
       phase('groupe');
@@ -193,7 +193,7 @@ const AllEncrypt = (() => {
     return (mode === 'encrypt' ? encrypt : decrypt)(sodium, source, options, p => {
       phase('contenu');
       progres(debut + p * (1 - debut));
-    });
+    }, direct ? async infos => Sorties.ouvrir(await sortie(infos)) : undefined);
   }
 
   return { inspect, encrypt, decrypt, run };

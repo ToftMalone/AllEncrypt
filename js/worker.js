@@ -1,13 +1,26 @@
 'use strict';
 // Le calcul se fait ici pour que la page reste fluide. Annuler revient à arrêter ce worker.
-importScripts('../vendor/libsodium/libsodium-sumo.js', '../vendor/libsodium/libsodium-wrappers.js', 'zip.js' + location.search, 'crypto.js' + location.search);
+const v = location.search;
+importScripts('../vendor/libsodium/libsodium-sumo.js', '../vendor/libsodium/libsodium-wrappers.js', 'zip.js' + v, 'sortie.js' + v, 'crypto.js' + v);
 
-self.onmessage = async ({ data: demande }) => {
+let annule = false, choisie;
+
+self.onmessage = async ({ data }) => {
+  if (data.annuler) { annule = true; return choisie?.({ annuler: true }); }
+  if (data.sortie) return choisie(data.sortie);
+  const verifier = () => { if (annule) throw new Error('annulé'); };
   try {
     await sodium.ready;
-    postMessage({ resultat: await AllEncrypt.run(sodium, demande, {
-      progres: progres => postMessage({ progres }),
-      phase: phase => postMessage({ phase })
+    postMessage({ resultat: await AllEncrypt.run(sodium, data, {
+      progres(progres) { verifier(); postMessage({ progres }); },
+      phase: phase => postMessage({ phase }),
+      async sortie(infos) {
+        const reponse = new Promise(r => { choisie = r; });
+        postMessage({ sortie: infos });
+        const sortie = await reponse;
+        verifier();
+        return sortie;
+      }
     }) });
   } catch (e) {
     postMessage({ erreur: e.code || 'inconnu' });

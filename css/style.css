@@ -6,6 +6,15 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Roboto Flex';
+  src: url('../fonts/roboto-flex-cyrillic.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-stretch: 25% 151%;
+  font-display: swap;
+  unicode-range: U+401-44F, U+451-45F, U+490-491, U+4B0-4B1, U+2116; /* chargée seulement pour le russe */
+}
+
 /* Couleurs : tout découle de la teinte --h. */
 :root {
   --h: 145;
@@ -36,6 +45,7 @@
 /* Base */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.a-traduire body { visibility: hidden; }
 body {
   margin: 0;
   min-height: 100vh;
@@ -43,9 +53,11 @@ body {
   padding: 20px clamp(16px, 3%, 40px);
   background: var(--s);
   color: var(--on);
-  font: 16px/1.5 'Roboto Flex', Roboto, sans-serif;
+  font: 16px/1.5 'Roboto Flex', Roboto, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   transition: background-color .4s, color .4s;
 }
+/* Le japonais et le chinois partagent des caractères qui ne se dessinent pas pareil. */
+:lang(ja) body { font-family: 'Roboto Flex', Roboto, 'Hiragino Sans', 'Yu Gothic UI', Meiryo, 'Noto Sans JP', sans-serif; word-break: auto-phrase; }
 a { color: inherit; }
 h1, h2, p { margin: 0; }
 button, input { font: inherit; }
@@ -103,7 +115,7 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .depot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 0 32px; text-align: center; color: var(--onpc); }
 .depot h1 { font-size: clamp(30px, 8cqw, 42px); line-height: 1.05; font-weight: 700; font-stretch: 110%; letter-spacing: -.02em; text-wrap: balance; }
 .depot .btn { padding: 0 30px; }
-@container (max-width: 340px) { .depot { gap: 10px; } .depot svg { width: 32px; height: 32px; } .depot .btn { height: 48px; padding: 0 22px; } }
+@container (max-width: 340px) { .depot { gap: 10px; } .depot .btn { height: 48px; padding: 0 22px; } }
 .pct { position: relative; font-size: 60px; font-weight: 700; font-stretch: 110%; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
 
 .alerte { padding: 12px 20px; border-radius: 20px; background: var(--ec); color: var(--oec); }
@@ -189,7 +201,9 @@ label.option { cursor: pointer; }
 /* Calcul et résultat */
 .calcul { text-align: center; }
 .calcul h1 { font-size: 24px; line-height: 1.5; font-weight: 700; }
-.calcul .btn { margin-top: 20px; height: 48px; border-radius: 24px; }
+.calcul .btn { height: 48px; border-radius: 24px; }
+.calcul .actions { margin-top: 20px; flex-wrap: wrap; justify-content: center; }
+.calcul #phase { text-wrap: balance; max-width: 440px; }
 .fini { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
 .fini h1 { font-size: 32px; line-height: 1.2; font-weight: 700; font-stretch: 110%; }
 .rappel { width: min(440px, 100%); padding: 16px 20px; border-radius: 24px; background: var(--s2); text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -278,11 +292,12 @@ label.option { cursor: pointer; }
   .options-ouvertes :is(.fichier, .force, footer, .forme) { display: none; }
   .options-ouvertes main { justify-content: start; }
 
-  .calcul .btn { margin-top: 12px; }
+  .calcul .actions { margin-top: 12px; }
   .calcul h1 { font-size: 21px; }
   .fini { gap: clamp(8px, 2dvh, 20px); }
   .fini h1 { font-size: 26px; }
   .rappel { padding: 12px 16px; font-size: 14px; line-height: 1.4; gap: 8px; }
+  .actions .btn { padding: 0 18px; }
   .fini .actions { flex-wrap: nowrap; }
   .fini .actions .btn { padding: 0 18px; white-space: nowrap; }
 
@@ -334,7 +349,6 @@ label.option { cursor: pointer; }
   [data-etape="accueil"] .forme { --taille: min(300px, 100dvh - 92px); margin-top: 0; }
   .depot { gap: 8px; padding: 0 20px; }
   .depot h1 { font-size: 24px; max-width: 7em; }
-  .depot svg { width: 26px; height: 26px; }
   .depot .btn { height: 44px; padding: 0 20px; }
   [data-etape="calcul"] .forme { --taille: min(220px, 60dvh); }
   [data-etape="fini"] .forme { --taille: min(150px, 40dvh); }
@@ -362,6 +376,70 @@ label.option { cursor: pointer; }
   .questions { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .questions h3 { display: none; }
 }
+
+/*
+ * Scène de l'accueil : un fichier est chiffré, un pirate en vole une copie illisible, son propriétaire l'ouvre.
+ * Sans animation, le dessin montre la fin de l'histoire. Tout est réglé en pourcentages d'une boucle de 13 s.
+ */
+.scene { width: min(264px, 60cqw, 46dvh); height: auto; margin-bottom: -6px; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.scene g { transform-box: view-box; }
+.scene { --encre: oklch(.27 .05 145); --peau: oklch(.87 .13 88); --sang: oklch(.55 .2 25); }
+.papier { fill: oklch(.995 .004 145); stroke: var(--encre); stroke-width: 2; }
+.pli { fill: oklch(.86 .04 145); stroke: var(--encre); stroke-width: 2; }
+.clair { stroke: var(--encre); stroke-width: 2.4; }
+.brouille { stroke: var(--sang); stroke-width: 3.4; stroke-linecap: butt; }
+.verrou circle { fill: oklch(.45 .12 145); stroke: oklch(.995 .004 145); stroke-width: 2; }
+.verrou path { stroke: #fff; stroke-width: 2; }
+.verrou rect { fill: #fff; }
+.ouvert circle { fill: oklch(.62 .17 145); stroke: oklch(.995 .004 145); stroke-width: 2; }
+.ouvert path { stroke: #fff; stroke-width: 2.6; }
+.visage { fill: var(--peau); stroke: var(--encre); stroke-width: 2; }
+.cheveux { fill: oklch(.42 .09 50); stroke: var(--encre); stroke-width: 2; }
+.oeil, .cache-oeil { fill: var(--encre); }
+.trait { stroke: var(--encre); stroke-width: 2.2; }
+.rire { fill: oklch(.4 .12 25); stroke: var(--encre); stroke-width: 2; }
+.bandana { fill: var(--sang); stroke: var(--encre); stroke-width: 2; }
+.pois { fill: #fff; }
+.doute { stroke: var(--sang); stroke-width: 2.8; }
+.cle { stroke: oklch(.72 .15 80); stroke-width: 4; paint-order: stroke; filter: drop-shadow(0 0 .6px var(--encre)) drop-shadow(0 0 .6px var(--encre)); }
+.chiffre, .pose, .calme, .ricane, .cle { opacity: 0; }
+.scene :is(.mien, .chiffre, .clair, .pose, .ouvert, .copie, .fouille, .ami, .calme, .rire, .pirate, .rale, .ricane, .boude, .doute, .cle) { animation: 13s var(--spring) infinite; }
+.scene .mien { animation-name: s-mien; }
+.scene .clair { animation-name: s-clair; animation-timing-function: linear; }
+.scene .chiffre { animation-name: s-chiffre; animation-timing-function: linear; }
+.scene .pose { animation-name: s-pose; }
+.scene .ouvert { animation-name: s-ouvert; }
+.scene .copie { animation-name: s-copie; }
+.scene .fouille { animation-name: s-fouille; animation-timing-function: ease-in-out; }
+.scene .ami { animation-name: s-ami; }
+.scene .calme { animation-name: s-calme; animation-timing-function: linear; }
+.scene .rire { animation-name: s-rire; animation-timing-function: linear; }
+.scene .pirate { animation-name: s-pirate; }
+.scene .rale { animation-name: s-rale; animation-timing-function: ease-in-out; }
+.scene .ricane { animation-name: s-ricane; animation-timing-function: linear; }
+.scene .boude { animation-name: s-boude; animation-timing-function: linear; }
+.scene .doute { animation-name: s-doute; }
+.scene .doute + .doute { animation-delay: .35s; }
+.scene .cle { animation-name: s-cle; animation-timing-function: ease-in-out; }
+/* Le fichier attend au milieu, se fait chiffrer, puis se range près de son propriétaire. */
+@keyframes s-mien { 0% { opacity: 0; transform: translateX(32px) scale(.3); } 4%, 13% { opacity: 1; transform: translateX(32px); } 15% { transform: translateX(32px) scale(1.18, .88); } 19%, 36% { transform: translateX(32px); } 43%, 70% { transform: none; } 72% { transform: scale(1.16); } 76%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.3); } }
+@keyframes s-clair { 0%, 14% { opacity: 1; } 15.5%, 70% { opacity: 0; } 71.5%, 100% { opacity: 1; } }
+@keyframes s-chiffre { 0%, 14% { opacity: 0; } 15.5%, 70% { opacity: 1; } 71.5%, 100% { opacity: 0; } }
+@keyframes s-pose { 0%, 10% { opacity: 0; transform: translateY(-34px) scale(1.4); } 14.5%, 69% { opacity: 1; transform: none; } 71.5%, 100% { opacity: 0; transform: translateY(-10px) scale(1.3); } }
+@keyframes s-ouvert { 0%, 71% { opacity: 0; transform: translate(14px, 17px) scale(0); } 75%, 100% { opacity: 1; transform: none; } }
+/* Le pirate arrive, tire une copie à lui, la secoue, n'y comprend rien et boude. */
+@keyframes s-pirate { 0%, 22% { opacity: 0; transform: translateX(26px) scale(.5); } 28%, 33% { opacity: 1; transform: none; } 36% { transform: translateX(-26px) rotate(-10deg); } 43%, 93% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateX(26px) scale(.5); } }
+@keyframes s-copie { 0%, 36% { opacity: 0; transform: translateX(-32px); } 36.5% { opacity: 1; transform: translateX(-32px); } 43%, 93% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateX(26px) scale(.3); } }
+@keyframes s-fouille { 0%, 47%, 60%, 100% { transform: none; } 49%, 53%, 57% { transform: rotate(-13deg); } 51%, 55% { transform: rotate(13deg); } }
+@keyframes s-rale { 0%, 60%, 74%, 90%, 100% { transform: none; } 62%, 66%, 70%, 78%, 82%, 86% { transform: translateX(-2.500px) rotate(-7deg); } 64%, 68%, 72%, 80%, 84%, 88% { transform: translateX(2.500px) rotate(7deg); } }
+@keyframes s-ricane { 0%, 49% { opacity: 1; } 51%, 100% { opacity: 0; } }
+@keyframes s-boude { 0%, 49% { opacity: 0; } 51%, 100% { opacity: 1; } }
+@keyframes s-doute { 0%, 50% { opacity: 0; transform: translateY(16px); } 54%, 90% { opacity: 1; transform: none; } 95%, 100% { opacity: 0; transform: none; } }
+/* Le propriétaire sort sa clé et saute de joie. */
+@keyframes s-cle { 0%, 60% { opacity: 0; transform: translate(40px, 78px); } 62% { opacity: 1; transform: translate(40px, 72px); } 67% { opacity: 1; transform: translate(82px, 69px); } 70% { opacity: 1; transform: translate(82px, 69px) scaleY(-1); } 72%, 100% { opacity: 0; transform: translate(82px, 69px) scaleY(-1); } }
+@keyframes s-ami { 0%, 71%, 83%, 100% { transform: none; } 74%, 80% { transform: translateY(-9px) rotate(-5deg); } 77% { transform: scale(1.06, .94); } }
+@keyframes s-calme { 0%, 71% { opacity: 1; } 72%, 97% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes s-rire { 0%, 71% { opacity: 0; } 72%, 97% { opacity: 1; } 100% { opacity: 0; } }
 
 /* Mouvement */
 .entre { animation: monte .55s var(--spring); }

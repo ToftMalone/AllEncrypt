@@ -12,6 +12,7 @@ Module._resolveFilename = function (name, ...rest) {
   return name === 'libsodium-sumo' ? path.join(vendor, 'libsodium-sumo.js') : resolve.call(this, name, ...rest);
 };
 const sodium = require(path.join(vendor, 'libsodium-wrappers.js'));
+globalThis.Sorties = require('../js/sortie.js');
 const { inspect, encrypt, decrypt } = require('../js/crypto.js');
 const Zip = require('../js/zip.js');
 
