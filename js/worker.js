@@ -1,7 +1,9 @@
 'use strict';
 // Le calcul se fait ici pour que la page reste fluide. Annuler revient à arrêter ce worker.
-const v = location.search;
-importScripts('../vendor/libsodium/libsodium-sumo.js', '../vendor/libsodium/libsodium-wrappers.js', 'zip.js' + v, 'sortie.js' + v, 'crypto.js' + v);
+// base et version viennent de adresseWorker(), dans app.js. Un onglet ouvert avant cette version charge encore ce fichier directement.
+const base = self.BASE ?? new URL('../', location.href).href, version = self.VERSION ?? location.search;
+importScripts(base + 'vendor/libsodium/libsodium-sumo.js', base + 'vendor/libsodium/libsodium-wrappers.js',
+  ...['zip', 'sortie', 'crypto'].map(f => `${base}js/${f}.js${version}`));
 
 let annule = false, choisie;
 

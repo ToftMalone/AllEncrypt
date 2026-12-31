@@ -173,6 +173,11 @@ const AllEncrypt = (() => {
     }
   }
 
+  /** Sans WebAssembly (mode Isolement d'Apple, ou vieux navigateur que la CSP en prive), la clé est bien plus lente : autant le dire. */
+  function wasmMarche() {
+    try { return !!new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); } catch { return false; }
+  }
+
   /**
    * Travail complet demandé par la page, dans le worker ou non.
    * @param {{mode: 'encrypt'|'decrypt', fichiers: {chemin: string, fichier: File}[], groupe: boolean, direct: boolean, options: object}} demande
@@ -187,8 +192,7 @@ const AllEncrypt = (() => {
       debut = .3;
       source = await Zip.creer(fichiers, read, p => progres(p * debut));
     }
-    // Sans WebAssembly (mode Isolement d'Apple), la clé demande plusieurs minutes : autant le dire.
-    phase(typeof WebAssembly === 'undefined' ? 'cleLente' : 'cle');
+    phase(wasmMarche() ? 'cle' : 'cleLente');
     // Argon2id bloque son fil d'exécution : on laisse d'abord la page s'afficher.
     await new Promise(r => setTimeout(r, 60));
     return (mode === 'encrypt' ? encrypt : decrypt)(sodium, source, options, p => {

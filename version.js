@@ -10,7 +10,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 
 const lire = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
-const SUIVIS = ['index.html', 'sw.js', 'js/app.js', 'js/langues.js', 'js/sortie.js', 'js/crypto.js', 'js/zip.js', 'js/worker.js', 'css/style.css', 'css/formes.css'];
+const SUIVIS = ['index.html', 'sw.js', 'js/app.js', 'js/langues.js', 'js/sortie.js', 'js/crypto.js', 'js/force.js', 'js/zip.js', 'js/worker.js', 'css/style.css', 'css/formes.css'];
 const poser = (texte, v) => texte
   .replace(/((?:href|src)="[^"?]*\?v=)[0-9a-z]*/g, `$1${v}`)
   .replace(/(data-version=")[0-9a-z]*/g, `$1${v}`)

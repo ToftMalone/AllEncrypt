@@ -1,12 +1,12 @@
 'use strict';
 // Rend le site utilisable hors ligne. Le réseau passe toujours en premier, pour qu'une correction
 // de sécurité arrive dès la visite suivante ; la copie locale ne sert que sans connexion, ou si le réseau ne répond pas.
-const VERSION_SITE = 'ojwmnnwahftzdqqk'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
+const VERSION_SITE = 'x91cyrff51pqekl6'; // inscrite par version.js : à chaque version, toute la copie locale est refaite
 const CACHE = 'allencrypt';
 const FICHIERS = [
   './', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'css/formes.css', 'css/style.css', 'fonts/roboto-flex-latin.woff2',
-  'js/langues.js', 'js/zip.js', 'js/sortie.js', 'js/crypto.js', 'js/app.js', 'js/worker.js',
+  'js/langues.js', 'js/zip.js', 'js/sortie.js', 'js/crypto.js', 'js/force.js', 'js/app.js', 'js/worker.js',
   'vendor/libsodium/libsodium-sumo.js', 'vendor/libsodium/libsodium-wrappers.js'
 ];
 // Gardés seulement après une première utilisation : inutile de les imposer à tout le monde.
@@ -61,11 +61,27 @@ async function repondre(ev, fichier) {
  */
 const envois = new Map();
 
-self.addEventListener('message', ({ data, ports: [port] }) => {
+self.addEventListener('message', ev => {
+  const { data, ports: [port] } = ev;
+  if (typeof data?.effacer === 'string' && data.effacer.startsWith('resultat-')) return ev.waitUntil(effacer(data.effacer, data.delai));
   if (!data?.telechargement || !port) return; // simple signal, pour que le navigateur ne nous endorme pas
   envois.set(data.telechargement, { ...data, port });
   port.postMessage({ ping: true }); // prêt, et capable de répondre à « ping »
 });
+
+/** Une page se ferme en laissant un résultat dans l'espace réservé (Safari, voir app.js) : on l'efface dès qu'elle a lâché son verrou. */
+async function effacer(nom, delai) {
+  await new Promise(r => setTimeout(r, delai));
+  const supprimer = async () => {
+    const dossier = await navigator.storage.getDirectory();
+    for (let essai = 0; essai < 20; essai++) {
+      try { return await dossier.removeEntry(nom); }
+      catch (e) { if (e.name === 'NotFoundError') return; }
+      await new Promise(r => setTimeout(r, 250)); // encore ouvert par un calcul qui s'arrête
+    }
+  };
+  await (navigator.locks ? navigator.locks.request(nom, supprimer) : supprimer());
+}
 
 function servir(id) {
   const envoi = envois.get(id);

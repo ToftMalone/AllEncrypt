@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'ojwmnnwahftzdqqk'; // inscrite par version.js
+const VERSION_SITE = 'x91cyrff51pqekl6'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
@@ -17,11 +17,19 @@ if (!memeVersion) {
   throw new Error('versions différentes');
 }
 
+// Un site qui affiche AllEncrypt dans un cadre pourrait le recouvrir de faux boutons. GitHub Pages ne permet pas de l'interdire par un en-tête.
+if (window !== window.top) {
+  const alerte = document.getElementById('alerte-accueil');
+  alerte.textContent = t('dansUnCadre');
+  alerte.hidden = false;
+  throw new Error('affiché dans un cadre');
+}
+
 const $ = id => document.getElementById(id);
 const mdp = $('mdp');
 
 const VIDE = {
-  etape: 'accueil', fichiers: [], groupe: false, nom: '', taille: 0, chiffrer: true, nomSortie: '', telecharge: false
+  etape: 'accueil', fichiers: [], groupe: false, nom: '', taille: 0, chiffrer: true, indice: '', nomSortie: '', telecharge: false
 };
 let etat = { ...VIDE };
 let tache = null; // calcul en cours, avec sa fonction annuler()
@@ -45,7 +53,7 @@ function erreurAccueil(texte) {
 function erreurMdp(code) {
   const [titre, conseil] = t('erreurs')[code] || ['', ''];
   document.body.classList.toggle('erreur', !!code);
-  mdp.setAttribute('aria-invalid', String(code === 'motdepasse'));
+  mdp.setAttribute('aria-invalid', String(['motdepasse', 'indiceDouteux', 'faible'].includes(code)));
   $('alerte-mdp').hidden = !code;
   $('alerte-mdp').querySelector('strong').textContent = titre;
   $('alerte-mdp').querySelector('span').textContent = conseil;
@@ -64,13 +72,10 @@ function avancer(p) {
   $('pct').setAttribute('aria-valuenow', pct);
 }
 
-// Sans ce masquage, un vieux navigateur montrerait le mot de passe : on y revient au champ classique.
-const MASQUE_CSS = CSS.supports('-webkit-text-security', 'disc');
 let mdpVisible = false;
 
 function montrerMdp(visible) {
-  if (MASQUE_CSS) mdp.classList.toggle('masque', !visible);
-  else mdp.type = visible ? 'text' : 'password';
+  mdp.type = visible ? 'text' : 'password';
   mdpVisible = visible;
   $('voir').setAttribute('aria-pressed', visible);
 }
@@ -158,10 +163,11 @@ async function charger(fichiers) {
   $('avis').hidden = !avis;
   $('lancer').textContent = t(chiffrer ? 'chiffrer' : 'dechiffrer');
   $('force').hidden = $('rappel').hidden = $('options').hidden = !chiffrer;
-  $('indice-texte').textContent = info?.indice || '';
-  $('indice-recu').hidden = !info?.indice;
-  mdp.setAttribute('aria-describedby', `detecte avis ${info?.indice ? 'indice-recu ' : ''}alerte-mdp`);
-  aller('mdp', { fichiers, groupe, nom, taille: octets, chiffrer });
+  const indice = indiceSur(info?.indice);
+  $('indice-texte').textContent = indice;
+  $('indice-recu').hidden = !indice;
+  mdp.setAttribute('aria-describedby', `detecte avis ${indice ? 'indice-recu ' : ''}alerte-mdp`);
+  aller('mdp', { fichiers, groupe, nom, taille: octets, chiffrer, indice });
   mesurer();
   viserMdp();
 }
@@ -178,7 +184,8 @@ function recommencer() {
   $('choisir-ou').hidden = true;
   $('choisir-ou').onclick = null;
   // Safari copie peut-être encore le fichier réservé vers les téléchargements : on ne le lui retire pas tout de suite.
-  const delai = reserve && etat.telecharge ? DELAI_COPIE : 0;
+  // Une copie en clair part plus vite : l'écran a demandé d'attendre la fin du téléchargement.
+  const delai = !reserve?.copie ? 0 : reserve.clair ? Math.max(0, reserve.copie + 60000 - Date.now()) : DELAI_COPIE;
   oublierEnvoi();
   jeterReserve(delai);
   if (url) setTimeout(URL.revokeObjectURL, delai, url);
@@ -188,7 +195,8 @@ function recommencer() {
   mesurer();
   viderOptions();
   erreurMdp(null);
-  $('copier').textContent = t('copier');
+  boutonCopier('copier');
+  $('copie-temporaire').hidden = $('programme').hidden = true;
   $('mdp-final').textContent = '';
   $('mdp-final').hidden = true;
   $('autre').textContent = t('autre');
@@ -244,49 +252,20 @@ addEventListener('drop', ev => {
 
 /* ---------- Mot de passe ---------- */
 
-const COURANTS = ['motdepasse', 'password', 'azerty', 'qwerty', 'qwertz', 'bonjour', 'soleil', 'chocolat', 'doudou', 'loulou', 'jetaime', 'iloveyou', 'marseille', 'passwort', 'hallo', 'letmein', 'welcome', 'dragon', 'ciao', 'privet', 'привет', 'пароль', 'admin', 'allencrypt'];
-const RANGEES = 'azertyuiop qsdfghjklm wxcvbn qwertyuiop asdfghjkl zxcvbnm abcdefghijklmnopqrstuvwxyz 01234567890 йцукенгшщзхъ фывапролджэ ячсмитьбю абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
-const SUITES = RANGEES + ' ' + [...RANGEES].reverse().join('');
-
-/** Longueur utile du mot de passe : ce qui se devine tout seul (suites, répétitions, mots courants) ne compte pas. */
-function longueurUtile(mot) {
-  let s = mot.toLowerCase();
-  for (const c of COURANTS) s = s.replaceAll(c, c[0]);
-  const vus = new Set();
-  let n = Math.min(2, s.length);
-  for (let i = 2; i < s.length; i++) {
-    const trio = s.slice(i - 2, i + 1);
-    if (!vus.has(trio) && !SUITES.includes(trio) && new Set(trio).size > 1) n++;
-    vus.add(trio);
-  }
-  return n;
-}
-
 // 64 signes, donc exactement 6 bits chacun. Sans I, l, 1, O ni 0, trop faciles à confondre en recopiant.
 const SIGNES = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#%+=?@';
 const BITS_PAR_SIGNE = 6;
-const BITS_MOYEN = 60, BITS_FORT = 100;
-
-/** Estime, prudemment, les bits d'un mot de passe tapé à la main : un humain choisit rarement au hasard. */
-function estimerBits(mot) {
-  const unSurDeux = r => [...mot].filter((_, i) => i % 2 === r).join('');
-  const utile = Math.min(
-    longueurUtile(mot),
-    longueurUtile(mot.replace(/(.)\1+/g, '$1')), // 112233
-    longueurUtile(unSurDeux(0)) + longueurUtile(unSurDeux(1)) // 010203
-  );
-  // Rien que des lettres : sans doute de vrais mots, plus faciles à deviner.
-  return utile * (/^[\p{L}\p{M}\s_.'-]*$/u.test(mot) ? 2 : 3);
-}
 
 let genere = ''; // dernier mot de passe généré, oublié dès qu'il est modifié à la main
 
+const bitsMdp = () => mdp.value === genere ? genere.length * BITS_PAR_SIGNE : Force.estimer(mdp.value);
+
 function mesurer() {
   if (mdp.value !== genere) genere = '';
-  const bits = genere ? genere.length * BITS_PAR_SIGNE : estimerBits(mdp.value);
-  const score = Math.min(1, bits / BITS_FORT);
+  const bits = bitsMdp();
+  const score = Math.min(1, bits / Force.FORT);
   $('jauge').style.width = score * 100 + '%';
-  const niveau = !mdp.value ? '' : bits < BITS_MOYEN ? t('faible') : bits < BITS_FORT ? t('moyen') : t('fort');
+  const niveau = !mdp.value ? '' : bits < Force.MOYEN ? t('faible') : bits < Force.FORT ? t('moyen') : t('fort');
   if ($('niveau').textContent !== niveau) $('niveau').textContent = niveau; // annoncé seulement s'il change
   $('bits').textContent = !mdp.value ? '' : (genere ? '' : '≈ ') + t('bits', { n: bits });
   $('reglage').hidden = !etat.chiffrer || (!!mdp.value && !genere); // un mot de passe tapé à la main ne se règle pas
@@ -315,11 +294,31 @@ $('generer').addEventListener('click', () => { generer(); montrerMdp(true); });
 $('curseur').addEventListener('input', () => { majCurseur(); generer(); });
 majCurseur();
 
+let minuteurCopier = 0, etatCopier = 'copier';
+function boutonCopier(cle) {
+  clearTimeout(minuteurCopier);
+  etatCopier = cle;
+  $('copier').textContent = t(cle);
+}
+
+// Une fois copié, le mot de passe reste dans le presse-papiers. Le vider tout seul pourrait le faire perdre avant
+// qu'il soit collé, ou effacer autre chose : le bouton le propose.
 $('copier').addEventListener('click', async () => {
-  let ok = true;
+  if (etatCopier === 'vide') return; // second clic d'un double-clic : ne pas recopier ce qu'on vient d'effacer
+  if (etatCopier === 'vider') {
+    etatCopier = 'vide';
+    try { await navigator.clipboard.writeText(''); } catch { return boutonCopier('copier'); }
+    if (etat.etape !== 'fini') return;
+    boutonCopier('vide');
+    minuteurCopier = setTimeout(boutonCopier, 2500, 'copier');
+    return;
+  }
+  let ok = true, vidable = true;
   try { await navigator.clipboard.writeText(mdp.value); }
-  catch { ok = copierAncien(mdp.value); }
-  $('copier').textContent = t(ok ? 'copie' : 'copieImpossible');
+  catch { ok = copierAncien(mdp.value); vidable = false; }
+  if (etat.etape !== 'fini') return;
+  boutonCopier(ok ? 'copie' : 'copieImpossible');
+  if (ok && vidable) minuteurCopier = setTimeout(boutonCopier, 2500, 'vider');
   // Sans copie possible, le mot de passe doit au moins pouvoir être lu.
   $('mdp-final').textContent = ok ? '' : mdp.value;
   $('mdp-final').hidden = ok;
@@ -362,14 +361,26 @@ majOptions();
 
 let avance = null; // worker chargé d'avance
 
+/**
+ * Le worker manipule le fichier et le mot de passe. Créé depuis une adresse blob:, il hérite de la CSP de la page, donc de
+ * l'interdiction d'accéder au réseau ; chargé par son adresse, il lui faudrait un en-tête que GitHub Pages ne permet pas.
+ */
+function adresseWorker() {
+  const base = JSON.stringify(new URL('./', location.href).href), version = JSON.stringify('?v=' + VERSION_SITE);
+  return URL.createObjectURL(new Blob([`self.BASE = ${base}; self.VERSION = ${version}; importScripts(BASE + 'js/worker.js' + VERSION);`], { type: 'text/javascript' }));
+}
+
 /** Charge un worker. pret vaut false si le navigateur le refuse ou si un fichier manque. */
 function creerWorker() {
+  if (!location.protocol.startsWith('http')) return null;
   let worker;
-  try { worker = new Worker('js/worker.js?v=' + VERSION_SITE); } catch { return null; }
+  const adresse = adresseWorker();
+  try { worker = new Worker(adresse); } catch { return null; }
   const pret = new Promise(resolve => {
     worker.onmessage = () => resolve(true);
     worker.onerror = ev => { ev.preventDefault(); worker.terminate(); resolve(false); };
   });
+  pret.then(() => URL.revokeObjectURL(adresse));
   return { worker, pret };
 }
 
@@ -518,11 +529,16 @@ function oublierEnvoi() {
 
 /*
  * Safari : le résultat attend dans l'espace réservé au site, en clair après un déchiffrement. Il ne doit pas y rester.
+ * On l'efface dès que la page se ferme ; le service worker prend le relais si elle n'en a pas eu le temps.
  * Un verrou au nom du fichier dit qu'un onglet s'en sert encore ; il tombe tout seul quand l'onglet se ferme.
  */
 const PREFIXE_RESERVE = 'resultat-';
 const DELAI_COPIE = 600000; // dix minutes, le temps que le navigateur finisse de copier un très gros fichier
-let reserve = null;
+// Page fermée : le temps que le navigateur ouvre le fichier. Il peut ensuite finir de le copier, même effacé.
+// Pas plus : Safari arrête le service worker dix secondes après la fermeture du dernier onglet.
+const COPIE_MIN = 8000;
+let reserve = null, perdu = false;
+const aJeter = new Set(); // réserves abandonnées, en attente d'effacement
 
 async function reserver() {
   jeterReserve();
@@ -531,16 +547,34 @@ async function reserver() {
   if (navigator.locks) await new Promise(pris => {
     navigator.locks.request(nom, () => new Promise(r => { liberer = r; pris(); })).catch(pris);
   });
-  reserve = { nom, liberer };
+  reserve = { nom, liberer, clair: !etat.chiffrer, copie: 0 }; // copie : heure du dernier clic sur « Télécharger »
   return nom;
 }
 
 function jeterReserve(delai = 0) {
   if (!reserve) return;
-  const { nom, liberer } = reserve;
+  const ancienne = reserve;
   reserve = null;
-  setTimeout(() => navigator.storage.getDirectory().then(d => d.removeEntry(nom)).catch(() => {}).finally(() => liberer?.()), delai);
+  aJeter.add(ancienne);
+  setTimeout(effacerReserve, delai, ancienne);
 }
+
+function effacerReserve(r) {
+  return navigator.storage.getDirectory().then(d => d.removeEntry(r.nom)).catch(() => {}).finally(() => { aJeter.delete(r); r.liberer?.(); });
+}
+
+addEventListener('pagehide', () => {
+  for (const r of [reserve, ...aJeter]) {
+    if (!r || r.copie && !r.clair) continue; // un résultat chiffré déjà téléchargé peut attendre la prochaine visite
+    const delai = r.copie ? Math.max(0, r.copie + COPIE_MIN - Date.now()) : 0;
+    navigator.serviceWorker?.controller?.postMessage({ effacer: r.nom, delai });
+    if (delai) continue;
+    effacerReserve(r);
+    if (r === reserve) { reserve = null; perdu = true; }
+  }
+});
+// Page retrouvée avec le bouton « Précédent » : le résultat est effacé ou va l'être, et Safari a rendu son verrou.
+addEventListener('pageshow', ev => { if (ev.persisted && (perdu || reserve)) { perdu = false; recommencer(); } });
 
 /** Efface ce qu'une page fermée a laissé. */
 async function menage() {
@@ -562,6 +596,11 @@ $('formulaire').addEventListener('submit', async ev => {
   const indice = chiffrer ? $('indice').value.trim() : '';
   const compact = t => t.normalize('NFC').toLowerCase().replace(/[\s-]+/g, '');
   if (compact(mdp.value) && compact(indice).includes(compact(mdp.value))) return erreurMdp('indice');
+  if (chiffrer && !genere && Force.tropFacile(mdp.value)) {
+    deplierOptions(false); // sur téléphone, elles cacheraient le champ à corriger
+    erreurMdp('faible');
+    return viserMdp();
+  }
   const cache = chiffrer && $('cacher-nom').checked;
 
   erreurMdp(null);
@@ -590,12 +629,16 @@ $('formulaire').addEventListener('submit', async ev => {
     const court = raccourcir(nomSortie);
     $('nom-sortie').textContent = blob ? court : t(sortie.fichier ? 'enregistre' : 'telecharge', { nom: court });
     $('telecharger').hidden = !blob;
+    $('programme').hidden = chiffrer || !estProgramme(nomSortie);
+    $('copie-temporaire').hidden = chiffrer || !(blob instanceof File); // un File vient de l'espace réservé
     aller('fini', { nomSortie, telecharge: !blob });
     $('titre-fini').focus();
   } catch (e) {
     if (tache !== celleCi) return;
     aller('mdp');
-    erreurMdp(t('erreurs')[e.code] ? e.code : 'inconnu');
+    // L'indice n'est vérifié qu'avec la bonne clé : s'il a été changé, le bon mot de passe échoue aussi.
+    const code = e.code === 'motdepasse' && etat.indice ? 'indiceDouteux' : e.code;
+    erreurMdp(t('erreurs')[code] ? code : 'inconnu');
     viserMdp();
   }
   tache = null;
@@ -610,8 +653,22 @@ function nomAuHasard() {
  * Deux sont gardés, utiles aux emojis composés et au persan.
  */
 function nomSur(nom) {
-  return nom.split(/[\\/]/).pop().replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}]/gu, '').trim() || t('nomFichier');
+  // Windows ignore les points et les espaces de la fin : « a.exe. » y devient « a.exe ».
+  return sansInvisibles(nom.split(/[\\/]/).pop()).replace(/[\s.]+$/, '').trim() || t('nomFichier');
 }
+
+function sansInvisibles(texte) {
+  return texte.replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}]/gu, '');
+}
+
+/** N'importe qui a pu réécrire l'indice d'un fichier reçu : on n'en montre pas plus que ce que le site laisse écrire. */
+function indiceSur(indice = '') {
+  return sansInvisibles(indice).trim().slice(0, $('indice').maxLength);
+}
+
+// Types de fichiers qui lancent un programme quand on les ouvre, ou qui peuvent en contenir un.
+const PROGRAMMES = /\.(?:exe|msi|msp|msc|msix|msixbundle|appx|appxbundle|chm|bat|cmd|com|scr|pif|cpl|ps1|vbs|vbe|js|jse|wsf|wsh|hta|lnk|url|reg|jar|iso|img|vhdx?|dmg|pkg|app|command|scpt|terminal|fileloc|inetloc|workflow|mobileconfig|py|pyw|sh|run|desktop|appimage|deb|rpm|apk|docm|dotm|xlsm|xlsb|xltm|xlam|xll|pptm|potm|ppsm|ppam)$/i;
+const estProgramme = nom => PROGRAMMES.test(nom);
 
 $('telecharger').addEventListener('click', () => {
   const a = document.createElement('a');
@@ -619,6 +676,7 @@ $('telecharger').addEventListener('click', () => {
   a.download = etat.nomSortie;
   a.click();
   etat.telecharge = true;
+  if (reserve) reserve.copie = Date.now();
   $('autre').textContent = t('autre');
 });
 

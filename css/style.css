@@ -186,9 +186,8 @@ header nav { display: flex; align-items: center; gap: 8px; }
 .actions { display: flex; gap: 8px; }
 .actions [type="submit"] { flex: 1; }
 
-/* Masque le mot de passe sans type="password", que les gestionnaires de mots de passe repèrent. */
-.masque { -webkit-text-security: disc; }
 .indice { padding: 12px 20px; border-radius: 20px; background: var(--sc); color: var(--onsc); overflow-wrap: anywhere; }
+.indice small { display: block; font-size: 13px; line-height: 1.35; }
 
 /* Options */
 .options { border-radius: 28px; background: var(--s2); }
@@ -223,6 +222,8 @@ label.option { cursor: pointer; }
 .fini h1 { font-size: 32px; line-height: 1.2; font-weight: 700; font-stretch: 110%; }
 .rappel { width: min(440px, 100%); padding: 16px 20px; border-radius: 24px; background: var(--s2); text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .rappel .petit { font-size: 15px; }
+#programme, #copie-temporaire { margin: 0; width: min(440px, 100%); }
+#copie-temporaire { padding: 12px 16px; border-radius: 20px; background: var(--s2); color: var(--on); font-size: 14px; line-height: 1.4; }
 #mdp-final { font-weight: 600; overflow-wrap: anywhere; user-select: all; }
 .fini .actions { flex-wrap: wrap; justify-content: center; }
 .fini .plein { padding: 0 34px; }

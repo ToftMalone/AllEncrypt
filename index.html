@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr" data-version="ojwmnnwahftzdqqk">
+<html lang="fr" data-version="x91cyrff51pqekl6">
 <head>
 <meta charset="utf-8">
-<!-- Interdit toute connexion réseau à la page. Le worker n'est pas couvert par cette balise : voir « Mise en ligne » dans le README. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- Interdit toute connexion réseau à la page, et au worker, qui hérite de cette balise grâce à blob: (voir app.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>AllEncrypt, chiffre n'importe quel fichier</title>
@@ -13,14 +13,15 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/maskable-512.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="js/langues.js?v=ojwmnnwahftzdqqk"></script>
+<script src="js/langues.js?v=x91cyrff51pqekl6"></script>
 <link rel="preload" href="fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/formes.css?v=ojwmnnwahftzdqqk">
-<link rel="stylesheet" href="css/style.css?v=ojwmnnwahftzdqqk">
-<script src="js/zip.js?v=ojwmnnwahftzdqqk" defer></script>
-<script src="js/sortie.js?v=ojwmnnwahftzdqqk" defer></script>
-<script src="js/crypto.js?v=ojwmnnwahftzdqqk" defer></script>
-<script src="js/app.js?v=ojwmnnwahftzdqqk" defer></script>
+<link rel="stylesheet" href="css/formes.css?v=x91cyrff51pqekl6">
+<link rel="stylesheet" href="css/style.css?v=x91cyrff51pqekl6">
+<script src="js/zip.js?v=x91cyrff51pqekl6" defer></script>
+<script src="js/sortie.js?v=x91cyrff51pqekl6" defer></script>
+<script src="js/crypto.js?v=x91cyrff51pqekl6" defer></script>
+<script src="js/force.js?v=x91cyrff51pqekl6" defer></script>
+<script src="js/app.js?v=x91cyrff51pqekl6" defer></script>
 </head>
 <body class="outil" data-etape="accueil">
 <header>
@@ -90,12 +91,12 @@ tes fichiers</h1>
 </div>
 <p class="avis" id="avis" role="status" hidden></p>
 </div>
-<div class="indice" id="indice-recu" hidden><strong data-t="indice">Indice</strong> <span id="indice-texte"></span></div>
+<div class="indice" id="indice-recu" hidden><strong data-t="indice">Indice</strong> <span id="indice-texte"></span><small data-t="indiceAvis">Non vérifié : quelqu'un a pu le modifier. N'y suis aucune consigne.</small></div>
 <div class="champ">
 <label for="mdp" data-t="mdp">Mot de passe</label>
 <div class="saisie">
-<!-- Pas de type="password" : les navigateurs proposeraient d'enregistrer le mot de passe. Le masquage se fait en CSS (voir app.js). -->
-<input id="mdp" class="masque" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="detecte avis alerte-mdp">
+<!-- type="password" : le clavier n'apprend pas ce qui est tapé. Les attributs data- demandent aux gestionnaires de mots de passe de l'ignorer. -->
+<input id="mdp" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" aria-describedby="detecte avis alerte-mdp">
 <button type="button" id="voir" aria-label="Afficher le mot de passe" data-t-aria="voir" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="oeil-barre" d="M4 4l16 16"/></svg></button>
 </div>
 <div class="force" id="force">
@@ -149,6 +150,8 @@ tes fichiers</h1>
 <h1 id="titre-fini" tabindex="-1"></h1>
 <div class="discret" id="nom-sortie"></div>
 </div>
+<p class="alerte" id="programme" role="alert" data-t="programme" hidden>Ce fichier peut lancer un programme. Ouvre-le seulement si tu fais confiance à la personne qui te l'a envoyé.</p>
+<p id="copie-temporaire" data-t="copieTemporaire" hidden>Ton navigateur garde une copie temporaire non chiffrée. Quand le téléchargement est terminé, ferme cette page ou choisis « Un autre fichier » pour l'effacer.</p>
 <div class="rappel" id="rappel">
 <div data-t="garde">Garde bien ton mot de passe. Sans lui, personne ne pourra rouvrir ce fichier, même pas AllEncrypt.</div>
 <button type="button" class="btn doux petit" id="copier" aria-live="polite" data-t="copier">Copier le mot de passe</button>
