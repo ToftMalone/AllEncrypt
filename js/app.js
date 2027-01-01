@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION_SITE = 'x91cyrff51pqekl6'; // inscrite par version.js
+const VERSION_SITE = 'liwdkmj7se9t6689'; // inscrite par version.js
 // Page et script de versions différentes (l'un vient d'un cache) : on recharge, une seule fois.
 const memeVersion = document.documentElement.dataset.version === VERSION_SITE;
 try {
